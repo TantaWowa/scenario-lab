@@ -2,11 +2,14 @@
 import { parseArgs } from 'node:util'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { template, saveRun, generatePeople, projects } from './index.mjs'
+import { pathToFileURL } from 'node:url'
+import { template, saveRun, generatePeople, projects, planJourney, runJourney, saveJourney } from './index.mjs'
 
 const standalone = !Object.keys(projects).length
 if (standalone) await import('./examples/register.mjs')
+const journeyOptions = ['definitions', 'capabilities', 'scenario', 'campaign', 'route', 'runners']
 const strings = [
+  ...journeyOptions,
   'plan',
   'project',
   'id',
@@ -38,6 +41,9 @@ if (values.help) {
   [--id unique-run-name] [--user v01|all] [--seed 316] [--start 2027-01-01]
   [--days 31] [--turn-days 1] [--model intent|weighted] [--add-users 10]
   [--access-days 7] [--session-days 35] [--reports reports] [--evidence evidence.json]
+scenario-lab --definitions file.json --capabilities file.json (--scenario ID | --campaign ID)
+  [--print] [--seed 316] [--user all] [--model weighted|intent] [--start 2027-01-01] [--days 7]
+  [--route server-only|client+server|hybrid] [--runners 1] [--reports reports] [--id run-name]
 scenario-lab --studio
 scenario-lab --compare-runners 3
 scenario-lab --compare-decisions local-port
@@ -63,6 +69,41 @@ if (values.studio) {
   }
   await new Promise((done) => process.stdout.write(JSON.stringify(report, null, 2) + '\n', done))
   process.exit()
+} else if (journeyOptions.some((key) => key in values)) {
+  const allowed = [...journeyOptions, 'print', 'seed', 'user', 'model', 'start', 'days', 'reports', 'id']
+  for (const key of Object.keys(values))
+    if (!allowed.includes(key)) throw Error('--' + key + ' cannot be used with editable journeys')
+  if (!values.definitions || !values.capabilities) throw Error('Supply --definitions and --capabilities')
+  const definitions = JSON.parse(await readFile(values.definitions, 'utf8'))
+  const capabilities = JSON.parse(await readFile(values.capabilities, 'utf8'))
+  const plan = planJourney(definitions, capabilities, {
+    scenario: values.scenario,
+    campaign: values.campaign,
+    user: values.user,
+    model: values.model,
+    route: values.route,
+    startDate: values.start,
+    days: 'days' in values ? Number(values.days) : undefined,
+    seed: 'seed' in values ? Number(values.seed) : undefined
+  })
+  if (values.print) console.log(JSON.stringify(plan, null, 2))
+  else {
+    if (plan.project !== 'lantern') throw Error('Use --print to preview or runJourney with your project driver')
+    const { festivalDriver } = await import('./examples/festival.mjs')
+    const run = await runJourney(plan, festivalDriver(), { runners: Number(values.runners ?? 1) })
+    const folder = resolve(values.reports ?? 'reports')
+    const id = values.id ?? 'run-' + Date.now()
+    await saveJourney(folder, id, plan, run)
+    const receipt = pathToFileURL(resolve(folder, id, 'run.json'))
+    const failed = run.checks.filter((check) => !check.passed)
+    for (const note of plan.notices) console.log(note)
+    console.log('Fictional fixture · ' + run.coverage.observed + '/' + run.coverage.planned + ' visits observed')
+    console.log(run.checks.length - failed.length + '/' + run.checks.length + ' checks passed')
+    for (const check of failed)
+      console.error(check.visitId, check.name, check.detail, new URL(check.evidence ?? 'plan.json', receipt).href)
+    console.log(receipt.href)
+    if (!run.passed) process.exitCode = 1
+  }
 } else {
   if (values.plan && values.project) throw Error('Choose either a plan file or a project')
   const plan = values.plan ? JSON.parse(await readFile(values.plan, 'utf8')) : template(values.project)
