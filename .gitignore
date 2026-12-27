@@ -12,3 +12,4 @@ reports/
 *.tgz
 
 *.mp4
+/dist/

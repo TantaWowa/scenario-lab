@@ -24,7 +24,8 @@
   "scripts": {
     "start": "node studio.mjs",
     "test": "node --import ./examples/register.mjs --test test/*.test.mjs",
-    "example": "node lab.mjs --project lantern"
+    "example": "node lab.mjs --project lantern",
+    "build:site": "node site/build.mjs"
   },
   "license": "MIT",
   "repository": "github:TantaWowa/scenario-lab",

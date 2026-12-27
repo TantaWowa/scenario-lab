@@ -83,6 +83,10 @@ node lab.mjs --replay-decisions comparison.json
 - `latencyMs` totals the timed simulations for each baseline and the HTTP round trips for the local model. It excludes model loading and includes cold calls. Input tokens include cached tokens. Missing usage totals, electricity costs and separate development usage are `null`. The offline provider charge is zero. Cost per success is undefined when no visit succeeds.
 - Prefer scripted actions for routine controls and local intent scoring for free-text goals. Consider a model at planning time only when it improves objective completion on representative visits. Save its choices for reuse.
 
+## Build the public demo
+
+Run `npm run build:site` and open `dist/index.html`. Explore 120 days with 20 fictional people, inspect a phone handoff and compare four updates with actual local SQLite readbacks. The [hosting instructions](docs/hosting.md) cover preview, checks and manual publication. The demo works without an editor process or an application server.
+
 ## Development
 
 Run `npm test` for the clock, drivers, examples, scheduling, report and editor tests. To test the editor in Microsoft Edge, install Playwright in a separate development project. Set `PLAYWRIGHT_ROOT` to that project directory and run `node --import ./examples/register.mjs test/edge.mjs`. Test contexts are disposable.

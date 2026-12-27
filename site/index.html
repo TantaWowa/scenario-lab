@@ -1,0 +1,89 @@
+<section class="hero">
+  <div>
+    <h1>Months of app use<br><em>in a single test.</em></h1>
+    <p>Give fictional people goals and devices. Replay their days on a virtual clock and check what your app saves.</p>
+    <div class="actions">
+      <a class="primary" href="guide.html">Start locally <span aria-hidden="true">→</span></a>
+      <a href="#demo">Explore the demo <span aria-hidden="true">↓</span></a>
+    </div>
+  </div>
+  <img class="landscape" src="observatory.svg" alt="" width="600" height="374">
+</section>
+
+<section id="demo" aria-labelledby="film">
+  <div class="console">
+    <div class="bar">
+      <div>
+        <h2 id="film">The winter film club <span class="badge">Simulation</span></h2>
+        <p id="totals">20 fictional people · 120 days</p>
+      </div>
+      <div class="actions">
+        <a href="summary.html">Sample report <span aria-hidden="true">↗</span></a>
+        <a class="play" href="replay.html"><span aria-hidden="true">▶</span> Full replay</a>
+      </div>
+    </div>
+    <noscript>Turn on JavaScript for the interactive timeline or open the sample report above.</noscript>
+    <div class="timeline">
+      <div class="when">
+        <button id="back" aria-label="Previous day">‹</button>
+        <div><strong id="date"></strong><small id="day"></small></div>
+        <button id="forward" aria-label="Next day">›</button>
+      </div>
+      <div>
+        <div class="plot">
+          <svg id="chart" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input type="range" min="1" max="120" value="4" id="seek" aria-label="Choose a day" aria-describedby="scale">
+        </div>
+        <div class="scale" id="scale"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>Daily events</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="inspector">
+    <div class="cast">
+      <div class="bar">
+        <h3>20 people</h3>
+        <button class="link" id="all" aria-pressed="false">Everyone</button>
+      </div>
+      <div id="people" role="toolbar" aria-label="Choose a person with the arrow keys"></div>
+    </div>
+    <section class="feed" aria-labelledby="name">
+      <div class="bar">
+        <div role="status">
+          <h3 id="name"></h3>
+          <p id="stats"></p>
+        </div>
+        <div class="changes">
+          <button id="earlier" aria-label="Previous active day" title="Previous active day">←</button>
+          <button id="later" aria-label="Next active day" title="Next active day">→</button>
+        </div>
+      </div>
+      <div class="log" id="events"></div>
+      <a id="proof" href="#readback">Check the stored position <span aria-hidden="true">↓</span></a>
+    </section>
+  </div>
+</section>
+
+<section id="readback" class="readback">
+  <div>
+    <p class="label">Evidence from SQLite</p>
+    <h2>Which save wins?</h2>
+    <p>On day two, Jo watches <em>Inside the observatory</em> offline to 1:40. The next day, Jo reaches 5:00 on the web. When the phone reconnects, can that old save undo the newer one?</p>
+    <p>The build sends four updates to an in-memory database. Each readback checks the stored time and position. The devices are simulated.</p>
+    <a href="evidence.html">Inspect all four receipts <span aria-hidden="true">→</span></a>
+  </div>
+  <div class="table">
+    <table>
+      <caption>Playback position <small>min / sec</small></caption>
+      <thead><tr><th>Day</th><th>Source</th><th>Sent</th><th>Stored</th></tr></thead>
+      <tbody id="writes"></tbody>
+    </table>
+    <p>The late update leaves the web position at 5:00. Select a day to inspect its events.</p>
+  </div>
+</section>
+<section class="next">
+  <div><h2>Try the same run locally.</h2><p>Node.js 22.15+ · No runtime dependencies or API keys</p></div>
+  <a class="primary" href="guide.html">Read the guide <span aria-hidden="true">→</span></a>
+</section>
+<script id="club" type="application/json">@@data@@</script>
+<script src="art.js" defer></script>
+<script src="explore.js" defer></script>
