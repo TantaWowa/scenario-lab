@@ -58,7 +58,7 @@ The default campaign observes six visits and passes eleven checks. Compare `repo
 
 - [Define a journey](docs/definitions.md) with personas, scenarios and campaigns. Preview a schedule, select one participant or trace a failure to its source.
 - [Verify a screen](docs/locations.md) during a client visit. Request a screenshot immediately or retain the observed state for a later capture.
-- [Analyze saved journeys](docs/reports.md) with JSON metrics, comparisons and offline HTML. [Build a reusable report layout](docs/studio.md#build-a-report) in Studio.
+- [Analyze saved journeys](docs/reports.md) with JSON metrics, comparisons and offline HTML. [Replay the people and their shared calendar](docs/reports.md#follow-people-over-time). [Build a reusable report layout](docs/studio.md#build-a-report) in Studio.
 
 ## What ran?
 

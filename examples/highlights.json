@@ -1,0 +1,58 @@
+{
+  "title": "Sky Festival",
+  "caption": "Three days at the festival",
+  "label": "Fictional fixture",
+  "first": "premiere/1/watch",
+  "context": "The festival runs against a local fixture. The phone and TV are planned device profiles.",
+  "coverage": "This recording contains fixture responses. No app was opened.",
+  "devices": {
+    "phone": {
+      "label": "Phone",
+      "icon": "phone"
+    },
+    "tv": {
+      "label": "TV",
+      "icon": "tv"
+    },
+    "desk": {
+      "label": "Editor",
+      "icon": "admin"
+    }
+  },
+  "roles": {
+    "host": {
+      "goal": "Open the festival."
+    },
+    "jo": {
+      "goal": "Discover astronomy films and come back the next morning."
+    }
+  },
+  "actions": {
+    "publish": "Published a film",
+    "browse": "Browsed the programme",
+    "play": "Opened a film"
+  },
+  "stories": [
+    {
+      "title": "Opening night",
+      "sub": "A film appears in the programme. Jo visits on two screens.",
+      "steps": [
+        [
+          "premiere/1/open",
+          "Max opens the festival",
+          "A new film joins the programme."
+        ],
+        [
+          "premiere/1/watch",
+          "Jo watches at home",
+          "Jo chooses a film on the TV."
+        ],
+        [
+          "return/2/check",
+          "A morning visit",
+          "Jo returns on the phone the next day."
+        ]
+      ]
+    }
+  ]
+}

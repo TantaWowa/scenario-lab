@@ -12,6 +12,7 @@ const strings = [
   ...journeyOptions,
   'plan',
   'report-definition',
+  'people',
   'project',
   'id',
   'seed',
@@ -48,7 +49,7 @@ if (values.help) {
 scenario-lab --definitions file.json --capabilities file.json (--scenario ID | --campaign ID)
   [--print] [--seed 316] [--user all] [--model weighted|intent] [--start 2027-01-01] [--days 7]
   [--route server-only|client+server|hybrid] [--runners 1] [--reports reports] [--id run-name]
-scenario-lab --report RUN_FOLDER_OR_RECEIPT [--report-definition file.json] [--summary | --html]
+scenario-lab --report RUN_FOLDER_OR_RECEIPT [--report-definition file.json] [--summary | --html [--people highlights.json]]
 scenario-lab --studio --report RUN_FOLDER_OR_RECEIPT [--report OTHER_RUN] [--report-definition file.json]
 scenario-lab --studio [--definitions file.json --capabilities file.json --reports reports]
 scenario-lab --compare-runners 3
@@ -56,7 +57,8 @@ scenario-lab --compare-decisions local-port
 scenario-lab --replay-decisions comparison.json`)
   process.exit()
 }
-async function reportCommand({ report: paths, studio, summary, html, 'report-definition': definition, ...other }) {
+async function reportCommand({ report: paths, studio, summary, html, people, 'report-definition': definition, ...other }) {
+  if (people !== undefined && (!people || !html)) throw Error('Use --people FILE with --report and --html')
   if (!paths || Object.keys(other).length || (studio && (summary || html)))
     throw Error('Use --report with a saved run directory or receipt and optional --report-definition')
   if (studio) {
@@ -64,6 +66,10 @@ async function reportCommand({ report: paths, studio, summary, html, 'report-def
     return startStudio({ runs: paths, reportDefinition: definition })
   }
   if (paths.length !== 1 || (html && summary)) throw Error('Choose one --report and either --html or --summary.')
+  if (people) {
+    const { peopleReplay } = await import('./lib/people-replay.mjs')
+    return process.stdout.write(peopleReplay(paths[0], people, definition))
+  }
   if (html) {
     const { reportStudio } = await import('./lib/report-studio.mjs')
     return process.stdout.write(reportStudio(paths, definition).post('export', { dataset: 0 }))
@@ -77,7 +83,7 @@ async function reportCommand({ report: paths, studio, summary, html, 'report-def
   } else console.log(JSON.stringify(report, null, 2))
 }
 
-if ('report' in values || 'report-definition' in values || values.summary || values.html) {
+if ('people' in values || 'report' in values || 'report-definition' in values || values.summary || values.html) {
   await reportCommand(values)
 } else if (values.studio) {
   for (const key of Object.keys(values))

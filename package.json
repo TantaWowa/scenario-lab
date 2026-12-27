@@ -1,6 +1,6 @@
 {
   "name": "@tantawowa/scenario-lab",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "description": "Reproducible behavior over virtual calendars, with small local decision models and portable reports.",
   "type": "module",
   "engines": {
@@ -19,6 +19,7 @@
     "./studio": "./studio.mjs",
     "./cli": "./lab.mjs",
     "./report": "./lib/report.mjs",
+    "./people": "./lib/people-replay.mjs",
     "./child": "./lib/child.mjs",
     "./device": "./lib/device.mjs",
     "./duration": "./lib/duration.mjs",
@@ -58,6 +59,7 @@
     "examples/*.mjs",
     "examples/definitions.json",
     "examples/capabilities.json",
-    "examples/report.json"
+    "examples/report.json",
+    "examples/highlights.json"
   ]
 }
