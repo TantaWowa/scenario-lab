@@ -19,6 +19,13 @@ test('public demo builds only fictional artifacts and reads back the stale updat
   assert.equal(new Set(club.events.map((row) => row.player)).size, 20)
   assert.equal(club.daily.length, 120)
   assert.equal(club.daily.reduce((total, day) => total + day.events, 0), club.events.length)
+  const [jo] = club.preview
+  assert.deepEqual(jo.map((row) => row.kind), ['download', 'offline', 'play', 'sync', 'resume'])
+  assert.equal(jo[1].to, jo[3].to)
+  assert.equal(jo[2].to, club.receipts[1].stored)
+  assert.equal(jo[3].to, club.receipts[1].seconds)
+  assert.equal(jo[4].from, club.receipts[2].stored)
+  assert.equal(jo[4].to, club.receipts[3].stored)
   assert.deepEqual(club.receipts.map(({ day, seconds, stored }) => [day, seconds, stored]), [
     [3, 300, 300], [4, 100, 300], [4, 390, 390], [5, 840, 840]
   ])

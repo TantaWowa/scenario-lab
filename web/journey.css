@@ -10,13 +10,14 @@ h2, h3, p, .check, code, summary, legend, label {
   margin: 0 0 0 -5px;
   background: none;
   border: 0;
-  font-size: clamp(25px, 3vw, 36px);
+  font-size: clamp(22px, 3vw, 29px);
   font-weight: 700;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.03em;
   padding: 2px 4px;
   text-overflow: ellipsis;
 }
 #status {
+  margin-left: auto;
   font-size: 13px;
   color: var(--sub);
 }
@@ -68,13 +69,13 @@ button:disabled {
 }
 .strip [aria-pressed=true] {
   background: var(--ink);
-  color: #deece6;
+  color: #c2d6dc;
 }
 .strip [aria-pressed=true] strong {
-  color: var(--lime);
+  color: var(--mint);
 }
 .strip button:hover {
-  box-shadow: inset 0 0 0 2px #739583;
+  box-shadow: inset 0 0 0 2px #709099;
 }
 .strip .next, .strip .prev {
   flex: 0 0 28px;
@@ -173,19 +174,30 @@ code {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 5px;
   padding: 9px;
   margin: 3px 6px 0 0;
 }
 .choices label:has(:checked) {
-  border-color: #739583;
-  background: #e2f3e8;
+  border-color: #709099;
+  background: #e3f5f1;
 }
 .choices input {
   margin: 0;
   width: 15px;
   height: 15px;
   accent-color: var(--green);
+}
+@media (max-width: 850px) {
+  header .wrap {
+    flex-wrap: wrap;
+  }
+  .tools {
+    width: 100%;
+  }
+  #run {
+    margin-left: auto;
+  }
 }
 @media (max-width: 750px) {
   .title {
@@ -200,21 +212,18 @@ code {
   #stats b {
     font-size: inherit;
   }
-  #status {
-    position: absolute;
-    right: 4%;
-    top: 23px;
-    max-width: 32%;
-    text-align: right;
-  }
-  .tools {
-    width: 100%;
-  }
-  #run {
-    margin-left: auto;
-  }
   nav.row {
     gap: 14px;
+  }
+}
+@media (max-width: 450px) {
+  .brand .pill {
+    display: none;
+  }
+  #status {
+    text-align: right;
+    max-width: 28%;
+    font-size: 12px;
   }
 }
 @media (max-width: 550px) {
@@ -260,10 +269,6 @@ code {
   .timeline .pill {
     font-size: 10px;
     padding: 4px 6px;
-  }
-  .timeline .bot {
-    width: 28px;
-    height: 32px;
   }
   .calendar-actions {
     flex-wrap: wrap;

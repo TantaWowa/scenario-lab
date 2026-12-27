@@ -53,8 +53,6 @@ const groups = {
   admin: ['publish', 'withdraw', 'theme', 'feature']
 }
 const groupFor = (kind) => Object.keys(groups).find((k) => groups[k].includes(kind)) || 'other'
-const portraits = new Map(players.map((p, i) => [p.id, avatar(i)]))
-const first = (p) => esc(p.name.split(' ')[0])
 const summary = (rows) => {
   let seconds = 0
   const counts = {}
@@ -93,7 +91,7 @@ function trend() {
       const active = selected && i + 1 >= turnStart(day)
       const barHeight = Math.max(2, (value / maxViewers) * 60)
       const x = i * scale
-      const color = active ? '#fff' : selected ? '#b7e985' : '#496156'
+      const color = active ? '#fff' : selected ? '#7fefd1' : '#4c6970'
       const size = scale / 2
       return (
         `<rect x="${x}" y="${72 - barHeight}" width="${scale * 0.7}" height="${barHeight}" rx="1.5" fill="${color}"/>` +
@@ -142,20 +140,40 @@ function metrics() {
     )
     .join('')
 }
+const binCount = Math.min(48, days)
+function activityPath(rows) {
+  const bins = Array(binCount).fill(0)
+  for (const event of rows) bins[Math.floor((event.day - 1) * bins.length / days)]++
+  const peak = Math.max(...bins)
+  return bins.map((value, i) => value ? `M${i * 3 + 1.5} 20v-${Math.ceil(value / peak * 20)}` : '').join('')
+}
+
 function roster() {
-  const active = Object.groupBy(turn, (e) => e.player)
+  const history = Object.groupBy(visible, (e) => e.player)
+  let count = 0
   for (const p of players) {
-    const events = active[p.id] || []
+    const rows = history[p.id] ?? []
+    const latest = rows.at(-1)
+    const active = latest && latest.day >= turnStart(day)
+    if (active && p.role === 'viewer') count++
     const tile = $('tile-' + p.id)
-    tile.classList.toggle('awake', events.length > 0)
+    tile.classList.toggle('active', Boolean(active))
     tile.setAttribute('aria-pressed', String(p === selected))
-    const latest = events.at(-1)
-    tile.title = p.name + ' · ' + (latest?.summary || 'No activity this turn')
+    const device = latest?.device || '—'
+    const event = latest?.summary || 'No events yet'
+    const date = latest ? latest.at.slice(0, 16).replace('T', ' ') + ' UTC' : ''
+    tile.querySelector('.last-device').textContent = device
+    tile.querySelector('.last-event').textContent = event
+    tile.querySelector('time').textContent = date
+    tile.querySelector('.volume').textContent = n(rows.length)
+    tile.querySelector('path').setAttribute('d', activityPath(rows))
+    tile.title = [
+      p.name, p.id, active ? 'Active this turn' : 'Inactive this turn', device, event, date,
+      n(rows.length) + (rows.length === 1 ? ' event' : ' events')
+    ].filter(Boolean).join(' · ')
     tile.setAttribute('aria-label', tile.title)
-    tile.querySelector('.tag').innerHTML = latest && p.role !== 'admin' ? icon(groupFor(latest.kind)) : ''
   }
   if (players.length === 1) $('solo-log').innerHTML = feed(visible, { personal: true })
-  const count = viewers.filter((p) => active[p.id]).length
   $('presence').textContent = `${count} active this turn`
   const last = changed.at(-1)
   $('recent-change').textContent = last ? `${format(last.day)} · ${last.summary} →` : 'No changes yet'
@@ -165,9 +183,7 @@ function roster() {
 function eventCard(e, personal = false) {
   const p = byId.get(e.player),
     group = groupFor(e.kind)
-  const side = personal
-    ? `<span class="symbol ${group}">${icon(group)}</span>`
-    : `<button aria-label="View ${esc(p.name)}" data-actor="${esc(p.id)}">${portraits.get(p.id)}</button>`
+  const side = `<span class="symbol ${group}">${icon(group)}</span>`
   const who = personal ? '' : `<button data-actor="${esc(p.id)}">${esc(p.name)}</button>·`
   const choice = e.options?.length
     ? `<details><summary>${e.scripted ? 'Scripted' : 'Chose'} ${esc(e.choice)} · ${e.options.length} options</summary>${esc(e.options.map((o) => o + (e.probabilities ? ' ' + e.probabilities[o] + '%' : '')).join(', '))}</details>`
@@ -215,10 +231,9 @@ function profile() {
     .join('')
   const media = framesFor(id, day)
   $('detail').querySelector('.profile-id').textContent = id
-  $('profile').innerHTML = `<div class="portrait">${portraits.get(id)}
-    <div><h3>${esc(name)}</h3><p>${esc(persona)}</p></div></div>
-    <div class="facts">${ui.profile && selected[ui.profile[0]] ? esc(selected[ui.profile[0]]) + '<br>' : ''}${esc(interests.join(' · '))}</div>
-    ${selected.goal ? `<div class="facts">${esc(selected.goal)}</div>` : ''}
+  $('profile').innerHTML = `<div class="identity"><h3>${esc(name)}</h3><p>Persona · ${esc(persona)}</p></div>
+    <div class="facts">${ui.profile && selected[ui.profile[0]] ? esc(selected[ui.profile[0]]) + '<br>' : ''}${interests.length ? 'Interests · ' + esc(interests.join(' · ')) : ''}</div>
+    ${selected.goal ? `<div class="facts">Goal · ${esc(selected.goal)}</div>` : ''}
     <div class="gear">${hardware}${media === -1 ? '' : `<button class="device" data-frame="${media}">${icon('photo')} Capture</button>`}</div>`
   const meters = isAdmin
     ? [
@@ -234,7 +249,7 @@ function profile() {
   const daysActive = Object.groupBy(personal, (e) => e.day)
   const ticks = viewerDays.map((_, i) => {
     const h = daysActive[i + 1] ? Math.min(30, 7 + daysActive[i + 1].length * 4) : 3
-    return `<rect x="${i * 4}" y="${30 - h}" width="3" height="${h}" fill="${i + 1 === day ? '#172e28' : h > 3 ? (isAdmin ? '#d7964e' : '#439775') : '#cad5cc'}"/>`
+    return `<rect x="${i * 4}" y="${30 - h}" width="3" height="${h}" fill="${i + 1 === day ? '#132f35' : h > 3 ? (isAdmin ? '#d7964e' : '#0f8376') : '#d7e1e3'}"/>`
   })
   $('personal').innerHTML =
     meterCards(meters, 'mini-metrics') +
@@ -521,12 +536,18 @@ function init() {
     ['viewers', viewers],
     ['admins', admins]
   ]) {
-    $(id).innerHTML = rows
-      .map(
-        (p) => `<button class="player" id="tile-${esc(p.id)}" data-actor="${esc(p.id)}">
-      ${portraits.get(p.id)}<span class="name">${first(p)}</span><span class="tag"></span></button>`
-      )
-      .join('')
+    const heading = `<div class="columns" aria-hidden="true">
+      <span>User</span><span>Device</span><span>Latest event</span><span>Events</span></div>`
+    $(id).innerHTML = heading + rows.map((p) => `
+      <button class="player" id="tile-${esc(p.id)}" data-actor="${esc(p.id)}">
+        <span class="name"><b>${esc(p.name)}</b><small>${esc(p.id)}</small></span>
+        <span class="last-device"></span>
+        <span><span class="last-event"></span><time></time></span>
+        <span class="activity">
+          <svg aria-hidden="true" viewBox="0 0 ${binCount * 3} 20" preserveAspectRatio="none"><path/></svg>
+          <span class="volume"></span>
+        </span>
+      </button>`).join('')
   }
   $('prev').onclick = previousTurn
   $('next').onclick = () => nextTurn()

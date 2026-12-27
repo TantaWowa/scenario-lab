@@ -46,6 +46,15 @@ export async function buildSite(folder) {
   if (!progress.passed || progress.coverage.observed !== 4 || summary.checks.some((check) => !check.passed))
     throw Error('Check the offline sync example before publishing')
   const data = {
+    preview: ['v01', 'v05', 'v09'].map((id) => {
+      const events = run.events.filter((event) => event.player === id)
+      return Array.from({ length: 5 }, (_, index) => {
+        const today = events.filter((event) => event.day === index + 1)
+        const { player, kind, device, from, to } =
+          today.find((event) => event.kind === 'sync') ?? today.at(-1)
+        return { player, kind, device, from, to }
+      })
+    }),
     people: summary.people.map(({ id, name, persona, days }) => ({ id, name, persona, days })),
     daily: summary.daily.map(({ date, events }) => ({ date, events })),
     events: run.events.map(({ player, day, at, device, previousDevice, summary, reason, from, to }) =>

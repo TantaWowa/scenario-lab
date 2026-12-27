@@ -37,7 +37,7 @@ function header() {
   $('selection').value = kind + '/' + options[kind]
   $('run').innerHTML = icon('play') + (driver === 'fixture' ? 'Run fixture' : 'Run project')
   $('run').hidden = !driver
-  $('driver').textContent = driver === 'fixture' ? 'Fictional driver · No app or network calls' :
+  $('driver').textContent = driver === 'fixture' ? 'Test fixture · No app or network calls' :
     driver ? 'Local project driver' : 'Preview only · Connect a local driver to run'
   for (const el of document.querySelectorAll('[data-tab]')) el.setAttribute('aria-pressed', el.dataset.tab === tab)
 }
@@ -64,7 +64,7 @@ async function preview() {
     plan = result
     day = Math.min(day, plan.days)
     const participants = keys(plan.actors).length
-    $('stats').innerHTML = rows([[participants, participants === 1 ? 'Person' : 'People'],
+    $('stats').innerHTML = rows([[participants, participants === 1 ? 'User' : 'Users'],
       [plan.days, plan.days === 1 ? 'Day' : 'Days'], [plan.events.length, 'Visits']],
       ([n, label]) => '<div><b>' + number(n) + '</b> ' + label + '</div>')
     if ($('calendar')) calendar()
@@ -197,7 +197,7 @@ function calendar() {
       const actor = plan.actors[e.actor]
       const person = actor.name ?? e.actor
       const checks = [...keys(e.expect), ...e.captures]
-      return item('visit', i, '<time>' + e.at.slice(11, 16) + '</time>' + avatar(keys(plan.actors).indexOf(e.actor)),
+      return item('visit', i, '<time>' + e.at.slice(11, 16) + '</time>',
         person + ' · ' + e.action, [e.device, routeLabel(e.mode), ...checks].join(' · '),
         '<span class="pill ' + (e.required ? 'fixed">Required' : 'routine">Routine') + '</span>')
     }) || '<p>No visits planned for this day.</p>'}</div>
@@ -220,10 +220,10 @@ function personas() {
   $('screen').innerHTML = `<div class="layout people-layout">
     <section class="panel"><div class="row"><h2>Personas</h2>
       <div>${button('Generate', 'generate', '', 'link')} ${button('+ New', 'person', 'new')}</div></div>
-      <div id="list" class="items">${rows(keys(people), (key, n) =>
-        item('pick', key, avatar(n), key, people[key].devices.join(' · ')))}</div></section>
+      <div id="list" class="items">${rows(keys(people), (key) =>
+        item('pick', key, '', key, people[key].devices.join(' · ')))}</div></section>
     <section id="profile" class="panel">
-      <div class="row">${avatar(index)}<div><h2>${esc(persona)}</h2><p>${esc(profile.goal)}</p></div></div>
+      <div class="row"><div><h2>${esc(persona)}</h2><p>${esc(profile.goal)}</p></div></div>
       <div class="links">${button('Edit persona', 'person', 'edit')}${button('Duplicate', 'person', 'copy')}</div>
       <p>${esc([...profile.devices, ...profile.interests, routeLabel(profile.route)].join(' · '))}</p>
       <fieldset><div class="row"><h3>Routines</h3>${button('+ Add routine', 'routine', profile.habits.length)}</div>
@@ -257,7 +257,7 @@ function authoring() {
   const { actors, events } = target
   $('screen').innerHTML = `<section class="panel">${tools}
     <fieldset><div class="row"><h3>Participants</h3>${button('+ Add participant', 'actor')}</div>
-      <div class="items">${rows(keys(actors), (id, n) => item('actor', id, avatar(n),
+      <div class="items">${rows(keys(actors), (id) => item('actor', id, '',
         actors[id].name ?? id, [id, actors[id].persona, actors[id].role].join(' · ')))}</div></fieldset>
     <fieldset><div class="row"><h3>Required steps</h3>${button('+ Add step', 'step', events.length)}</div>
       <div class="items">${rows(events, (event, n) =>
@@ -285,7 +285,7 @@ function receipts() {
   $('screen').innerHTML = `<section class="panel">
     <div class="row"><h2 id="result" tabindex="-1">${esc(executed.name)}</h2>
       <span class="pill ${run.passed ? '' : 'bad'}">${run.passed ? 'Passed' : 'Failed'}</span></div>
-    <p>${run.fixture ? 'Fictional fixture' : 'Project driver'} · ${run.coverage.observed} of ${run.coverage.planned} visits observed · ${passed} of ${run.checks.length} checks passed</p>
+    <p>${run.fixture ? 'Test fixture' : 'Project driver'} · ${run.coverage.observed} of ${run.coverage.planned} visits observed · ${passed} of ${run.checks.length} checks passed</p>
     <div class="links"><a class="outline" href="${folder}plan.json" download>Plan</a>
       <a class="outline" href="${folder}run.json" download>Run receipts</a>
       <a class="primary" href="/report#${id}" target="_blank" rel="noopener">Build report</a></div>

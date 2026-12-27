@@ -55,10 +55,10 @@ function timeline() {
             return `<td data-col="${d}"><button aria-label="${esc(label)}" title="${esc(label)}" class="cell ${tone}" data-day="${d}" data-actor="${esc(p.id)}">${list.some((e) => e.scripted) ? '•' : ''}</button></td>`
           })
           .join('')
-        return `<tr data-row="${esc(p.id)}"><th scope="row"><button data-actor="${esc(p.id)}">${portraits.get(p.id)}${firstName(p)}</button></th>${row}</tr>`
+        return `<tr data-row="${esc(p.id)}"><th scope="row"><button data-actor="${esc(p.id)}">${firstName(p)}</button></th>${row}</tr>`
       })
       .join('')
-    grid.innerHTML = `<table><thead><tr><th>Player</th>${head}</tr></thead><tbody>${body}</tbody></table>`
+    grid.innerHTML = `<table><thead><tr><th>User</th>${head}</tr></thead><tbody>${body}</tbody></table>`
   }
   grid.querySelectorAll('.cursor,.current-row').forEach((el) => el.classList.remove('cursor', 'current-row'))
   grid.querySelectorAll('[data-col="' + day + '"]').forEach((el) => el.classList.add('cursor'))
