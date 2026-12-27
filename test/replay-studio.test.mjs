@@ -4,7 +4,7 @@ import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
-import { planJourney, runJourney, saveJourney } from '../index.mjs'
+import { journeyReport, planJourney, runJourney, saveJourney } from '../index.mjs'
 import { studio } from '../studio.mjs'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFAAH/VscvDQAAAABJRU5ErkJggg=='
@@ -33,7 +33,7 @@ async function project(t, timing = 'deferred', mode = 'client+server') {
   const driver = {
     advanceTo(time) { at = time },
     readTime: () => at,
-    confirm: event => ({ ...event, session: 'private-source-session', instance: 'private-instance' }),
+    confirm: event => ({ ...event, session: 'private-source-' + event.device, instance: 'private-instance' }),
     perform: ({ mode, action }) => ({
       mode,
       facts: action === 'publish' ? { published: { value: true, source: 'server', at } } :
@@ -128,6 +128,34 @@ test('recorded visits open locally and later evidence survives a restart without
   assert.match(html, /data:image\/png;base64/)
   assert.doesNotMatch(html, /private-|\/api\/|sampleId|hasCheckpoint|replayDriver|report-replay|openLocation|restoreCheckpoint/)
   await unchanged()
+})
+
+test('saved session filters keep the same results before and after an anonymized export', async t => {
+  const { post, runs } = await project(t)
+  const [plan, run] = await Promise.all(['plan.json', 'run.json'].map(async name =>
+    JSON.parse(await readFile(join(runs[0], name)))))
+  const filters = [{ field: 'session', op: 'eq', value: 'private-source-tv' }]
+  const definition = { views: [
+    { id: 'onTV', kind: 'count', filters },
+    { id: 'bySession', kind: 'breakdown', groupBy: ['session'], filters: [
+      { field: 'session', op: 'in', value: ['private-source-tv', 'private-missing'] }
+    ] },
+    { id: 'sources', kind: 'count', sources: [{ table: 'visits', filters }] },
+    { id: 'identity', kind: 'comparison', expected: 'session', actual: 'session', filters }
+  ] }
+  const counts = views => views.slice(0, definition.views.length).map(view => view.groups[0]?.value)
+  const expected = counts(journeyReport(plan, run, definition).views)
+  assert.deepEqual(expected, [1, 1, 1, 1])
+  const data = { dataset: 0, definition }
+  assert.deepEqual(counts((await post('open', data)).report.views), expected)
+  const html = await post('export', data)
+  assert.doesNotMatch(html, /private-/)
+  const { report } = JSON.parse(html.match(/id="snapshot" type="application\/json">(.+?)<\/script>/s)[1])
+  assert.deepEqual(counts(report.views), expected)
+  const alias = report.tables.visits.rows[1].session
+  assert.equal(report.views[1].groups[0].by.session, alias)
+  assert.equal(report.views[3].groups[0].comparisons[0].expected, alias)
+  assert.deepEqual(counts((await post('preview', data)).views), expected)
 })
 
 test('forged targets, other runs, expired sessions, lost checkpoints and changed content cannot operate a device', async t => {
