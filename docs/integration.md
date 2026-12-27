@@ -2,6 +2,16 @@
 
 Start with one reversible workflow and two users in a local sandbox. Pick an observable effect such as resuming a lesson. Test the same dated script against the server API and the running app. Compare both against the expected result separately.
 
+Choose the entry point that matches how you define the test.
+
+| Test source | How to execute it |
+| --- | --- |
+| [JSON definitions and capabilities](definitions.md) | Use `planJourney` to validate the schedule and [`runJourney` with your driver](definitions.md#connect-an-existing-driver) to check observations. For editing and execution in [Studio](studio.md#connect-an-application), supply `createDriver`. |
+| Simulation template | Register a project, run `study` and convert the result with `scenarioFor`. Pass input events to [`drive`](#choose-an-execution-mode) and verify the effects separately. |
+| Existing ordered script | Give `drive` the actors and input events directly. Use [`visitRoutes`](#route-visits) to choose which actions need a client. |
+
+For a complete example before writing a driver, follow the [quick start](https://scenariolab.tantawowa.com/guide.html#start).
+
 ## Install and link
 
 Use Node.js 22.15 or later. For a released version, replace `VERSION` in `npm install --save-dev --save-exact @tantawowa/scenario-lab@VERSION` with an exact version. Commit both `package.json` and `package-lock.json`. Run `npm ci` in CI. To upgrade, change the version with the same command and review both files. To roll back, restore both files from the earlier commit and run `npm ci`.
@@ -46,11 +56,11 @@ After testing, run `npm ci` to reinstall the locked dependencies. You can then r
 | Time coordination and duration samples | Test clocks, database time, player hooks and telemetry |
 | HTML, playback ranges and reports | Redaction, labels, evidence retention and publication |
 
-In a private entry module, call `registerProject(project)` from `@tantawowa/scenario-lab` before `await import('@tantawowa/scenario-lab/cli')`. For a local editor, import `studio` from `@tantawowa/scenario-lab/studio` and start `studio({ folder, adapter })` on `127.0.0.1`. For a submodule use `./tools/scenario-lab/index.mjs`, `./tools/scenario-lab/lab.mjs` and `./tools/scenario-lab/studio.mjs` respectively. Only the standalone CLI and studio load the fictional examples automatically.
+For a custom simulation template, create a private entry module. Call `registerProject(project)` from `@tantawowa/scenario-lab` before `await import('@tantawowa/scenario-lab/cli')`. For a local editor, import `studio` from `@tantawowa/scenario-lab/studio` and start `studio({ folder, adapter })` on `127.0.0.1`. For a submodule use `./tools/scenario-lab/index.mjs`, `./tools/scenario-lab/lab.mjs` and `./tools/scenario-lab/studio.mjs` respectively. Only the standalone CLI and studio load the bundled examples automatically.
 
 Copy [the small workshop definition](../examples/workshop.mjs) into your project and change its IDs, people, actions and rules. Every routine has a visit chance, local hour expressed in UTC, time budget in seconds and preferred action. Each person needs a stable ID, a name, a persona that references a routine, interests and devices. Activity weights in `available(state, day, person)` restrict choices. The state holds the last day of each action. `afterAction(state, kind, day)` can update additional fields. Use a descriptive `profile` field only when useful. Intent scoring uses each person's stated goal.
 
-Use `kind: 'media'` for playback, downloads, title availability and editorial changes. See [Lantern Cinema](../examples/lantern.mjs). For a precise beat add a choice with `day`, `player`, `device`, `action` and optionally a media `title` ID and `seconds`. Set `attendance: 'rest'` to skip a day. A goal checks minimum and maximum counts, optionally within a day range and for one user. A checkpoint selects the first matching event and requests a screenshot, video or note. Capture requests persist separately from evidence.
+Use `kind: 'media'` for playback, downloads, title availability and editorial changes. See [Lantern Cinema](../examples/lantern.mjs). To schedule a required action, add a choice with `day`, `player`, `device`, `action` and optionally a media `title` ID and `seconds`. Set `attendance: 'rest'` to skip a day. A goal checks minimum and maximum counts, optionally within a day range and for one user. A checkpoint selects the first matching event and requests a screenshot, video or note. Capture requests persist separately from evidence.
 
 ## Choose an execution mode
 
@@ -148,7 +158,7 @@ const run = await drive({ actors, events }, adapter, { route, runners: 3, timeou
 - A timeout or failed release stops the run. A failed multi-runner visit lets its current peers settle and blocks the next batch. Only a single runner can opt into `continueAfterFailure` for an action error. A failed client visit stays on its selected route.
 - Each step records `runnerId`, monotonic `startMs` and `endMs` relative to the run, and rounded `elapsedMs`. The run's `elapsedMs` includes clock changes, cleanup and callbacks.
 
-Run `node lab.mjs --compare-runners 3` for the [reading club example](../examples/runners.mjs). It writes and reads temporary per-person files, compares the serial and concurrent histories, then delivers a late client acknowledgement. `peak` counts in-flight operations. `overlapMs` measures the common wall time of the first two file operations. The devices and API are fictional. Wall times vary across runs.
+Run `node lab.mjs --compare-runners 3` for the [reading club example](../examples/runners.mjs). It writes and reads temporary per-person files, compares the serial and concurrent histories, then delivers a late client acknowledgement. `peak` counts in-flight operations. `overlapMs` measures the common wall time of the first two file operations. The example simulates the devices and API. Wall times vary across runs.
 
 ## Move all relevant clocks
 

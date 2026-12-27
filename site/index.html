@@ -1,28 +1,54 @@
 <section class="hero">
   <div>
-    <h1>Months of app use<br><em>in a single test.</em></h1>
-    <p>Give fictional people goals and devices. Replay their days on a virtual clock and check what your app saves.</p>
+    <h1>Test app behavior across time and devices</h1>
+    <p>Scenario Lab is a Node.js testing tool for workflows that span multiple sessions. Schedule months of activity on a virtual clock, then use your test drivers to compare what the app shows with what the server saved.</p>
     <div class="actions">
-      <a class="primary" href="guide.html">Start locally <span aria-hidden="true">→</span></a>
-      <a href="#demo">Explore the demo <span aria-hidden="true">↓</span></a>
+      <a class="primary" href="guide.html#start">Run your first test <span aria-hidden="true">→</span></a>
+      <a href="#demo">Explore the example <span aria-hidden="true">↓</span></a>
     </div>
   </div>
-  <img class="landscape" src="observatory.svg" alt="" width="600" height="374">
+  <aside class="trace" aria-label="Example test result">
+    <div class="bar"><h2>Playback sync</h2><span>SQLite check</span></div>
+    <ol>
+      <li><time datetime="2027-01-02">Jan 02</time>Phone saves offline <b>1:40</b></li>
+      <li><time datetime="2027-01-03">Jan 03</time>Web saves progress <b>5:00</b></li>
+      <li><time datetime="2027-01-04">Jan 04</time>Phone sends prior save <b>1:40</b></li>
+    </ol>
+    <a href="#readback"><span aria-hidden="true">✓</span> Stored position after sync <b>5:00</b></a>
+  </aside>
 </section>
 
+<nav class="features" aria-label="Testing workflow">
+  <section>
+    <h2><a href="guide.html#definitions">Define a scenario <span aria-hidden="true">→</span></a></h2>
+    <p>Specify user profiles, routines and required steps in JSON or the Studio editor. Set expected results and use a fixed seed to repeat the schedule.</p>
+  </section>
+  <section>
+    <h2><a href="guide.html#modes">Choose what to run <span aria-hidden="true">→</span></a></h2>
+    <p>Simulate visits locally. Connect a driver to test session expiry and offline sync through the API, the app or both in one run.</p>
+  </section>
+  <section>
+    <h2><a href="guide.html#reports">Trace a failed check <span aria-hidden="true">→</span></a></h2>
+    <p>Follow a result to the recorded value, source and timestamp. Compare runs in Studio or export an offline HTML report with reviewed screenshots and clips.</p>
+  </section>
+</nav>
+
 <section id="demo" aria-labelledby="film">
+  <p class="label">Worked example</p>
+  <h2 id="film">Can a delayed update overwrite newer progress?</h2>
+  <p class="intro">On January 4, a phone reconnects after two days offline. Expand <strong>Kept newer progress</strong> to see why playback resumes at 5:00. The timeline shows simulated events. The <a href="#readback">SQLite test</a> verifies the saved value.</p>
   <div class="console">
     <div class="bar">
       <div>
-        <h2 id="film">The winter film club <span class="badge">Simulation</span></h2>
-        <p id="totals">20 fictional people · 120 days</p>
+        <h3>Simulated activity</h3>
+        <p id="totals">20 users · 120 days</p>
       </div>
       <div class="actions">
-        <a href="summary.html">Sample report <span aria-hidden="true">↗</span></a>
+        <a href="summary.html">Simulation report <span aria-hidden="true">↗</span></a>
         <a class="play" href="replay.html"><span aria-hidden="true">▶</span> Full replay</a>
       </div>
     </div>
-    <noscript>Turn on JavaScript for the interactive timeline or open the sample report above.</noscript>
+    <noscript>Enable JavaScript to filter events by user and date. You can still read the simulation report and the results table below.</noscript>
     <div class="timeline">
       <div class="when">
         <button id="back" aria-label="Previous day">‹</button>
@@ -41,10 +67,10 @@
   <div class="inspector">
     <div class="cast">
       <div class="bar">
-        <h3>20 people</h3>
+        <h3>Test users</h3>
         <button class="link" id="all" aria-pressed="false">Everyone</button>
       </div>
-      <div id="people" role="toolbar" aria-label="Choose a person with the arrow keys"></div>
+      <div id="people" role="toolbar" aria-label="Select a user with the arrow keys"></div>
     </div>
     <section class="feed" aria-labelledby="name">
       <div class="bar">
@@ -65,25 +91,25 @@
 
 <section id="readback" class="readback">
   <div>
-    <p class="label">Evidence from SQLite</p>
-    <h2>Which save wins?</h2>
-    <p>On day two, Jo watches <em>Inside the observatory</em> offline to 1:40. The next day, Jo reaches 5:00 on the web. When the phone reconnects, can that old save undo the newer one?</p>
-    <p>The build sends four updates to an in-memory database. Each readback checks the stored time and position. The devices are simulated.</p>
-    <a href="evidence.html">Inspect all four receipts <span aria-hidden="true">→</span></a>
+    <p class="label">Server-only test</p>
+    <h2>Verify the stored position</h2>
+    <p>The site build submits four updates for one user and one film to an in-memory SQLite database. After each write, the test queries the row and checks both the playback position and the original viewing time.</p>
+    <p>The phone sends 1:40 after the web client has saved 5:00. SQLite rejects the older timestamp. The next two saves advance playback to 6:30 on the phone and 14:00 on TV.</p>
+    <p>This verifies the database rule. Testing a player or its offline queue requires a <a href="guide.html#project">client driver</a>.</p>
+    <a href="evidence.html">Inspect all four database results <span aria-hidden="true">→</span></a>
   </div>
   <div class="table">
     <table>
-      <caption>Playback position <small>min / sec</small></caption>
+      <caption>Playback position <small>minutes:seconds</small></caption>
       <thead><tr><th>Day</th><th>Source</th><th>Sent</th><th>Stored</th></tr></thead>
-      <tbody id="writes"></tbody>
+      <tbody id="writes">@@writes@@</tbody>
     </table>
-    <p>The late update leaves the web position at 5:00. Select a day to inspect its events.</p>
+    <p>Select a day to inspect the simulated events for that update.</p>
   </div>
 </section>
 <section class="next">
-  <div><h2>Try the same run locally.</h2><p>Node.js 22.15+ · No runtime dependencies or API keys</p></div>
-  <a class="primary" href="guide.html">Read the guide <span aria-hidden="true">→</span></a>
+  <div><h2>Reproduce this test locally</h2><p>Use Git and Node.js 22.15 or later. The example runs without runtime dependencies or API keys.</p></div>
+  <a class="primary" href="guide.html#start">Open the guide <span aria-hidden="true">→</span></a>
 </section>
 <script id="club" type="application/json">@@data@@</script>
-<script src="art.js" defer></script>
 <script src="explore.js" defer></script>

@@ -1,5 +1,5 @@
 import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
-import { basename, join } from 'node:path'
+import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { generatePeople, renderEvidence, renderReplay, study, summarize, template } from '../index.mjs'
 import { printable } from '../lib/print.mjs'
@@ -8,13 +8,13 @@ import { checkProgress } from '../examples/progress.mjs'
 
 function evidence({ steps, coverage }) {
   return renderEvidence({
-    title: 'Can an old phone overwrite a newer save?',
-    description: 'Jo watches Inside the observatory. Four updates reach a local SQLite database. The phone sends its offline position two days late.',
+    title: 'Offline sync across devices',
+    description: 'Compare the submitted and stored timestamps for four playback updates. On day 4, the phone sends a position it recorded on day 2.',
     tracks: [{
       mode: 'server-only',
       platform: 'SQLite',
-      label: 'The winter film club',
-      context: 'One fictional viewer and one film. The stored timestamp decides which position wins.',
+      label: 'Playback progress',
+      context: 'The test accepts an update only if the viewing time is newer than the stored timestamp.',
       scope: 'The device labels describe the inputs. This checks storage only. No app or player ran.',
       planned: coverage.planned,
       steps: steps.map((step) => ({
@@ -44,7 +44,7 @@ export async function buildSite(folder) {
   const summary = summarize(run)
   const progress = await checkProgress(run)
   if (!progress.passed || progress.coverage.observed !== 4 || summary.checks.some((check) => !check.passed))
-    throw Error('Check the film club example before publishing')
+    throw Error('Check the offline sync example before publishing')
   const data = {
     people: summary.people.map(({ id, name, persona, days }) => ({ id, name, persona, days })),
     daily: summary.daily.map(({ date, events }) => ({ date, events })),
@@ -52,24 +52,40 @@ export async function buildSite(folder) {
       ({ player, day, at, device, previousDevice, summary, reason, from, to })),
     receipts: progress.steps.map(({ day, device, seconds, facts }) => ({ day, device, seconds, stored: facts.seconds }))
   }
+  const position = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  const writes = data.receipts.map(({ day, device, seconds, stored }) => {
+    const sourceName = device.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+    return `<tr${seconds === stored ? '' : ' class="late"'}>
+      <td>${day}</td><td>${sourceName}</td><td>${position(seconds)}</td><td>${position(stored)}</td>
+    </tr>`
+  }).join('')
   const layout = await source('layout.html')
-  const wrap = (title, body) => layout.replace('@@title@@', title).replace('@@body@@', () => body)
-  const index = (await source('index.html')).replace('@@data@@', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
+  const wrap = (title, description, body) => layout
+    .replace('@@title@@', title)
+    .replace('@@description@@', description)
+    .replace('@@body@@', () => body)
+  const index = (await source('index.html'))
+    .replace('@@writes@@', () => writes)
+    .replace('@@data@@', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
   const files = {
-    'index.html': wrap('Scenario Lab · Replay months of app use', index),
-    'guide.html': wrap('Integration guide · Scenario Lab', await source('guide.html')),
+    'index.html': wrap('Scenario Lab · Test app behavior across time and devices',
+      'Plan repeatable tests on a virtual clock. Check session expiry, offline sync and device handoffs against an isolated app or service.', index),
+    'guide.html': wrap('Integration guide · Scenario Lab',
+      'Run a simulation, verify a journey in Studio and connect a test driver to collect evidence from your app and database.', await source('guide.html')),
+    'cli.html': wrap('CLI reference · Scenario Lab',
+      'Commands, flags, defaults, output files and exit codes for Scenario Lab simulations, journeys and reports.', await source('cli.html')),
     'replay.html': await renderReplay(run),
     'summary.html': printable(summary, run),
     'evidence.html': evidence(progress)
   }
-  const assets = ['style.css', 'explore.js', 'mark.svg', 'observatory.svg', '../replay/art.js']
-  const allowed = new Set([...Object.keys(files), ...assets.map((name) => basename(name))])
+  const assets = ['style.css', 'explore.js', 'mark.svg']
+  const allowed = new Set([...Object.keys(files), ...assets])
   await mkdir(folder, { recursive: true })
   for (const entry of await readdir(folder, { withFileTypes: true })) {
     if (!entry.isFile() || !allowed.has(entry.name)) throw Error('Choose a clean output directory for the public site')
   }
   for (const [name, body] of Object.entries(files)) await writeFile(join(folder, name), body)
-  for (const name of assets) await copyFile(asset(name), join(folder, basename(name)))
+  for (const name of assets) await copyFile(asset(name), join(folder, name))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

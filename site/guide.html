@@ -3,49 +3,122 @@
     <p class="label">On this page</p>
     <a href="#start">Quick start</a>
     <a href="#studio">Local Studio</a>
-    <a href="#modes">Modes</a>
-    <a href="#project">Project</a>
-    <a href="#web">Web</a>
-    <a href="#native">Native</a>
+    <a href="#definitions">Scenarios and checks</a>
+    <a href="#reports">Reports</a>
+    <a href="#modes">Execution modes</a>
+    <a href="#project">Project integration</a>
     <a href="#backend">Backend</a>
-    <a href="#media">Media</a>
-    <a href="#time">Time</a>
-    <a href="#safety">Isolation</a>
+    <a href="#web">Web</a>
+    <a href="#native">Native apps</a>
+    <a href="#time">Clocks and runners</a>
+    <a href="#media">Media and captures</a>
+    <a href="#safety">Isolation checklist</a>
   </nav>
   <article>
     <h1>Integration guide</h1>
-    <p>Start with a film club. Then bring one question from your own app, such as whether a late offline save can replace newer progress.</p>
+    <p>Use Scenario Lab to test behavior that depends on earlier visits. A saved position, an expired session or a queued edit can change what the next device should see.</p>
+    <p>Start with the <a href="#start">offline sync example</a> to see a simulation and a database check side by side. To write a regression test, <a href="#studio">open an editable project</a>. If you already have a test harness, go to <a href="#project">driver integration</a>.</p>
 
     <h2 id="start">Quick start</h2>
-    <p>Use Git and Node.js 22.15 or later. The simulator runs locally with no install step or model API key.</p>
+    <p>Reproduce the <a href="index.html#demo">120-day example</a> with Git and Node.js 22.15 or later. The checkout needs no dependency installation or model API key. Shell examples use a POSIX shell.</p>
     <pre><code>git clone https://github.com/TantaWowa/scenario-lab.git
 cd scenario-lab
-node lab.mjs --project lantern --add-users 15 --days 120 --id film-club</code></pre>
-    <p>This adds 15 people to the five in the starter. Open <code>reports/film-club/replay.html</code> in a browser. On day four, select Jo Vale. The older phone update should leave the web position at 5:00. Compare with the <a href="summary.html">sample report</a>. Choose a fresh <code>--id</code> for each run.</p>
-    <pre><code>npm start</code></pre>
-    <p>Open <code>http://127.0.0.1:5191</code> to edit a goal, add people or schedule a visit. If the port is busy, set <code>SCENARIO_LAB_PORT</code> and use the printed URL. Stop the local editor with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
+node lab.mjs --project lantern --add-users 15 --days 120 --id sync</code></pre>
+    <p>The Lantern Cinema template starts with five users. This command adds 15 and simulates their activity from January through April. Use a fresh <code>--id</code> each time to keep earlier results.</p>
+    <ol>
+      <li>Open <code>reports/sync/replay.html</code>. Select day 4 and Jo Vale. On day 2 the phone recorded 1:40 offline. On day 3 the web client saved 5:00.</li>
+      <li>Inspect the sync event. The model keeps the newer web position when the phone reconnects. Playback resumes at 5:00 and advances to 6:30. Compare the <a href="summary.html">simulation report</a> with <code>reports/sync/summary.html</code>.</li>
+      <li>Run the database check below. The simulation alone makes no requests to an app or database.</li>
+    </ol>
+    <pre><code>npm run build:site</code></pre>
+    <p>Open <code>dist/evidence.html</code> and select day 4. The first update sent 100 seconds and the row still contains 300. Expand the timestamps to verify that the earlier viewing time explains the result. <a href="evidence.html">Inspect the same database results online</a>.</p>
+    <p>To change the simulation, run <code>npm start</code> in the checkout and open <code>http://127.0.0.1:5191</code>. Edit a goal, generate users or schedule a required action. Set <code>SCENARIO_LAB_PORT=0</code> for an available port. Stop Studio with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
 
-    <h2 id="studio">Install and edit locally</h2>
-    <p>In an empty folder, install <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">Scenario Lab from npm</a> and copy the fictional project. Use a POSIX shell with Node.js 22.15 or later.</p>
+    <h2 id="studio">Edit a test in local Studio</h2>
+    <p>For an exact sequence with assertions, use a <strong>journey</strong>. A journey schedules visits and checks the readings a driver returns. The bundled festival project uses an in-memory driver, so you can practice diagnosing a failed check without a device.</p>
+    <p>Start in a new, empty directory outside the checkout. Install the <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">npm package</a> and copy its example files so edits stay in your project.</p>
     <pre><code>npm init -y
 npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.5
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
-SCENARIO_LAB_PORT=0 ./node_modules/.bin/scenario-lab --studio --definitions definitions.json --capabilities capabilities.json</code></pre>
-    <p>Open the printed local URL. Choose a visit, edit its checks and save. Run the fixture to inspect the receipts. The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/studio.md">Studio walkthrough</a> also covers a clone, the CLI comparison and your own driver. Your files stay on your computer.</p>
-    <p>In <strong>Receipts</strong>, choose <strong>Build report</strong>. Add a section and group visits by device. Open a result to inspect its observations. Save the layout for another run or choose <strong>Export HTML</strong> to read the report offline.</p>
+lab=./node_modules/.bin/scenario-lab
+SCENARIO_LAB_PORT=0 "$lab" --studio \
+  --definitions definitions.json --capabilities capabilities.json</code></pre>
+    <ol>
+      <li>Open the printed URL. The <strong>Opening weekend</strong> campaign includes a TV visit at 19:00 UTC on February 28. The action plays 300 seconds and allows a one-second difference in the observed position.</li>
+      <li>Choose <strong>Run fixture</strong>. In <strong>Receipts</strong>, expand the playback visit. A receipt records what the driver read. Here the source is <code>fixture</code> and the value is 300 seconds.</li>
+      <li>Return to <strong>Calendar</strong> and select the 19:00 visit. Change only the expected <strong>position</strong> to 500. Choose <strong>Apply changes</strong>, <strong>Save changes</strong> and <strong>Run fixture</strong>. The check fails. Follow its link to <code>run.json#/steps/2/facts/position</code> to see the unchanged reading.</li>
+      <li>Return to the same visit in <strong>Calendar</strong>. Restore the expectation to 300, apply and save. Choose <strong>Reopen</strong> to check the saved file. Stop Studio before continuing in the same shell.</li>
+    </ol>
+    <p>Studio writes to the selected definitions file. It treats capabilities as read-only. Starting Studio without those two paths opens the simulation editor. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/studio.md">Studio walkthrough</a> for the checkout setup, keyboard controls and custom driver configuration.</p>
 
-    <h2 id="modes">Choose what to run</h2>
+    <h2 id="definitions">Define scenarios and checks</h2>
+    <p><a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/capabilities.json">capabilities.json</a> lists the actions a driver implements, permitted devices and roles, input types, readings and capture points. <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/definitions.json">definitions.json</a> uses that vocabulary to describe a test.</p>
     <dl>
-      <dt>Simulated</dt><dd>Predict actions, state changes and captures from a seeded plan. The <a href="index.html#demo">film club</a> uses this mode. Nothing touches an app.</dd>
-      <dt>Server-only</dt><dd>Drive an isolated service directly. Read back the stored effect for each action. This can verify a write, while the UI remains untested.</dd>
-      <dt>Connected</dt><dd>Use <code>client+server</code> to operate a test build. Compare the client reading with an independent server receipt for the same person, item and instant.</dd>
-      <dt>Hybrid</dt><dd>Use one clock and sandbox. Route milestones and a seeded sample through the app. Send the other visits to the API. Keep device caches and offline queues separate. Record failed client actions on their original route.</dd>
+      <dt>Persona</dt><dd>A reusable profile with a goal, devices, interests, a default execution route and optional habits. A habit can run with a different probability on weekends. Leave habits empty for a fully scripted test.</dd>
+      <dt>Scenario</dt><dd>A set of participants and required events. Each event specifies a day, UTC time, action and device. Use <code>dependsOn</code> to require a successful earlier step. A required event takes priority over a habit at the same time.</dd>
+      <dt>Campaign</dt><dd>One or more scenarios on a shared calendar. Bind local participant names to the same ID to carry one user's history across scenarios. A seed makes optional visits repeatable for the same inputs.</dd>
     </dl>
+    <p>In the festival scenario, a successful publication is a prerequisite for playback. The action input, expected reading and requested snapshot serve different purposes.</p>
+    <pre><code>{
+  "id": "watch",
+  "dependsOn": ["open"],
+  "day": 1, "time": "19:00",
+  "actor": "guest", "device": "tv",
+  "route": "client+server", "action": "play",
+  "params": { "film": "comet", "seconds": 300 },
+  "expect": { "position": { "equals": 300, "tolerance": 1 } },
+  "captures": ["player"]
+}</code></pre>
+    <p>The driver receives the playback parameters. Scenario Lab compares its reading with the expected range of 299–301 seconds. A missing reading fails the check. The fixture supplies a state snapshot for <code>player</code>. See <a href="#media">screenshot requests</a> for image capture.</p>
+    <p>From the npm example directory, preview the campaign and run the same plan. Keep the <code>lab</code> variable from the Studio setup.</p>
+    <pre><code>"$lab" --definitions definitions.json --capabilities capabilities.json \
+  --campaign festival --print > preview.json
+"$lab" --definitions definitions.json --capabilities capabilities.json \
+  --campaign festival --id opening
+cmp preview.json reports/opening/plan.json</code></pre>
+    <p>With the original files, expect 6 observed visits and 11 passing checks. A successful <code>cmp</code> prints nothing. Use <code>--scenario premiere</code> in place of <code>--campaign festival</code> to run the first scenario on its own. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/definitions.md">definition schema and validation rules</a>.</p>
 
-    <h2 id="project">Your first project</h2>
-    <p>Pin a reviewed release of Scenario Lab as a development dependency. Copy the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/workshop.mjs">workshop example</a> into your test directory. Give one person a goal and one action with a measurable result.</p>
-    <p>Save this file beside your <code>workshop.mjs</code> and run it with Node. It builds a script without starting a service.</p>
+    <h2 id="reports">Investigate and share results</h2>
+    <p>Read a saved journey without rerunning the driver. Keep <code>plan.json</code> beside <code>run.json</code>. Use the folder from the previous step.</p>
+    <pre><code>"$lab" --report reports/opening --summary
+"$lab" --report reports/opening --html > opening.html
+"$lab" --studio --report reports/opening</code></pre>
+    <p>In Studio, select a visit to inspect its readings. For a run with failures, open <strong>Failed</strong> to compare the first reading with the expected value. Follow the visit ID to the original step. For delayed writes, compare when the event occurred (<code>occurredAt</code>), when it arrived (<code>receivedAt</code>) and when the driver sampled the state (<code>at</code>).</p>
+    <p>From an editor run, choose <strong>Receipts → Build report</strong>. Add a section, group visits by device or compare consecutive visits for the same user and item. Save the layout as JSON and reuse it with <code>--report-definition</code>. To switch between saved runs, repeat <code>--report</code> with <code>--studio</code>.</p>
+    <p><strong>Export HTML</strong> includes the selected run's data and reviewed media, including records hidden by filters. Review the complete file before sharing. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/reports.md">report reference</a> for filters, units, transitions, retries and custom metrics.</p>
+
+    <h2 id="modes">Choose an execution mode</h2>
+    <p>Choose the evidence you need before deciding where each visit should run. The standalone CLI can simulate templates and execute the bundled fixture. Testing your system requires a driver in your project.</p>
+    <dl>
+      <dt>Simulation</dt><dd>Generate a repeatable sequence of actions, predicted session changes and capture requests. Use this to review coverage and reproduce event order. A simulated refresh provides no evidence about an actual token.</dd>
+      <dt>Server only · <code>server-only</code></dt><dd>Call an isolated service and query the stored effect separately. This checks persistence and service rules. Client behavior remains untested.</dd>
+      <dt>Client and server · <code>client+server</code></dt><dd>Operate a test build. For actions with declared observations, collect a device reading. To verify persistence too, correlate it with a separate server read for the same user, item and time.</dd>
+      <dt>Hybrid · <code>hybrid</code></dt><dd>Use one clock and sandbox. Send milestones and a seeded sample of eligible visits through the app and the rest through the API. Preserve each device's session, cache and offline queue. A failed client visit stays on its original route.</dd>
+    </dl>
+    <p>Scenario Lab tests sequences and state transitions. Measure throughput or capacity with a dedicated load test.</p>
+
+    <h2 id="project">Connect your project</h2>
+    <p>Start with one reversible action and a separate way to observe the result. For a booking, submit a reservation and read the attendee list. Treat the confirmation as a result to verify. Follow the <a href="#safety">isolation checklist</a> before connecting a driver.</p>
+    <h3>Run an editable journey</h3>
+    <p>Use the pinned npm dependency from the Studio setup. The standalone CLI accepts <code>--print</code> for your own definitions. To execute them, load the two JSON files in your test harness and supply a trusted <code>driver</code>. This example assumes the campaign ID is <code>regression</code>.</p>
+    <pre><code>import { planJourney, runJourney, saveJourney }
+  from '@tantawowa/scenario-lab'
+
+const plan = planJourney(definitions, capabilities, {
+  campaign: 'regression', seed: 316
+})
+const run = await runJourney(plan, driver)
+await saveJourney('reports', 'regression-1', plan, run)
+if (!run.passed) process.exitCode = 1</code></pre>
+    <ol>
+      <li><code>advanceTo(at)</code> moves the sandbox to the scheduled instant. Implement <code>readTime()</code> to check the clock and bound the observation window.</li>
+      <li><code>confirm(event)</code> selects the session and reads the active actor and time from the system. A mismatch prevents dispatch.</li>
+      <li><code>perform(event)</code> executes the input. Return the actual <code>mode</code> and a nonempty <code>facts</code> object with typed readings. Record the value, source, sample time and any declared unit. The runner withholds expected values from this hook.</li>
+    </ol>
+    <p>Use the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/festival.mjs">in-memory driver</a> to see the hook sequence. Real drivers read from the device or server. Keep account selection, credentials and network destinations in trusted code.</p>
+    <h3>Generate a script from a simulation</h3>
+    <p>For a workflow with variable activity, copy <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/workshop.mjs">workshop.mjs</a> into your npm project. Save this as <code>plan.mjs</code> beside it and run <code>node plan.mjs</code>.</p>
     <pre><code>import { registerProject, template, study, scenarioFor }
   from '@tantawowa/scenario-lab'
 import workshop from './workshop.mjs'
@@ -53,26 +126,32 @@ import workshop from './workshop.mjs'
 const plan = template(registerProject(workshop))
 const script = scenarioFor(study({ ...plan, seed: 97 }))
 console.log(script.events[0])</code></pre>
-    <p>Pass only input events to <code>drive</code>. A booking is an input. A confirmation is something to check. Implement <code>advanceTo</code>, <code>confirm</code> and <code>perform</code> in your test adapter. Require identity and clock confirmation before dispatch. Return facts from a separate readback. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/integration.md">adapter contracts</a>.</p>
+    <p>This generates a script locally. Filter it to input actions before passing it to <code>drive</code>. Enable <code>requireConfirmation: true</code> and check derived outcomes independently. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/integration.md">adapter contracts and routing examples</a>.</p>
 
-    <h2 id="web">Web</h2>
-    <p>With Microsoft Edge installed, run the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/test/hybrid-edge.mjs">loopback journal</a>. These commands use a POSIX shell. Playwright is optional for the simulator.</p>
+    <h2 id="backend">Verify backend state</h2>
+    <p>The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/progress.mjs">SQLite adapter</a> in the quick start compares viewing timestamps, even when updates arrive out of order. It checks whether each write was accepted and reads the saved row after the attempt.</p>
+    <p>Track <code>coverage.planned</code>, <code>coverage.attempted</code> and <code>coverage.observed</code> separately. A visit blocked by an identity mismatch remains in the plan. A visit with a valid receipt can still fail an assertion. Check <code>run.passed</code> before accepting a result.</p>
+
+    <h2 id="web">Test a web client</h2>
+    <p>Return to the repository root for this and the remaining examples. With Microsoft Edge installed, run the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/test/hybrid-edge.mjs">local journal test</a>. Only the browser examples require Playwright.</p>
     <pre><code>npm install --prefix .local/browser playwright
 PLAYWRIGHT_ROOT=.local/browser node test/hybrid-edge.mjs</code></pre>
-    <p>Check the seven visits in each mode. The connected and hybrid runs use separate phone and tablet browser contexts. The phone’s offline draft should survive the tablet edit until reconnect. Use <code>browserSessions</code> with a loopback origin in your own driver.</p>
+    <p>Each mode should record seven visits. The connected and hybrid runs use separate phone and tablet browser contexts. The phone's offline draft survives the tablet edit and syncs on reconnect.</p>
+    <p>Use <code>browserSessions</code> with a loopback origin and explicit port. Call <code>changeUser(actor, device, at)</code> to switch contexts. Close the pool when the test ends, including after failures.</p>
 
-    <h2 id="native">Native apps</h2>
+    <h2 id="native">Test native session restoration</h2>
     <pre><code>node examples/device.mjs</code></pre>
-    <p>The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/device.mjs">in-memory app</a> switches two people on a shared phone. A cold start keeps the account. Resume also restores the route. In a test build, implement <code>open</code> and <code>capture</code> for <code>deviceSessions</code>. Switch the whole profile, including cookies, downloads and queued edits. Check the visit ID and active account before accepting a late reply.</p>
+    <p>The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/device.mjs">in-memory example</a> switches two accounts on one phone. A <code>cold</code> start retains the session and opens the home screen. A <code>resume</code> also restores the previous route.</p>
+    <p>Implement <code>open</code> and <code>capture</code> for <code>deviceSessions</code> in your test build. Switch the whole profile, including cookies, downloads and queued edits. Check the visit ID, profile and active account before applying a late reply.</p>
 
-    <h2 id="backend">Backend</h2>
-    <pre><code>npm run build:site</code></pre>
-    <p>Open <code>dist/evidence.html</code> or <a href="evidence.html">inspect the receipts here</a>. The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/progress.mjs">SQLite adapter</a> submits four film updates and queries the saved row after each one. It compares the original viewing times, even when an update arrives later.</p>
-    <p>For your service, compare planned, attempted and observed counts. A failed assertion can have a receipt. An action skipped after a failure still counts in the plan.</p>
+    <h2 id="time">Coordinate clocks and runners</h2>
+    <pre><code>node examples/clock.mjs
+node lab.mjs --compare-runners 3</code></pre>
+    <p>The first example crosses leap day, checks expiry at 60 seconds and detects a frozen database clock. Use one <code>calendar</code> with participants for the app, service and database. Wait for pending writes before advancing. Use <code>verifyClock</code> to compare recorded timestamps with the schedule. Keep deadlines on real time.</p>
+    <p>The second example compares serial and concurrent histories. Only independent visits at the same instant can overlap. Declare shared resources so two visits cannot operate the same screen at once. The clock advances after the group finishes and releases its resources.</p>
 
-    <h2 id="media">Media</h2>
-    <p>For an editable journey, <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/locations.md">declare supported destinations and screenshot points</a>. A client can verify the visible item now and defer the screenshot. A later recreation keeps its own receipt.</p>
-    <p>Use <code>advanceDuration</code> to sample important positions. This example moves a test clock through 90 minutes. Save it as an ES module in the checkout root.</p>
+    <h2 id="media">Sample playback and capture evidence</h2>
+    <p>Save this ES module in the checkout root. It advances through 90 minutes and samples at 30, 60, 4,860 and 5,400 seconds, including the 90% threshold and completion.</p>
     <pre><code>import { advanceDuration, calendar } from './index.mjs'
 
 await advanceDuration({
@@ -81,20 +160,16 @@ await advanceDuration({
   clock: calendar(),
   sample: ({ at, elapsed }) =&gt; console.log(at, elapsed)
 })</code></pre>
-    <p>Replace the log with a player test hook and an independent position read. Include the start separately. Accelerated samples skip real buffering and decoding. Run a short real-time playback control too.</p>
+    <p>Record the start separately. Replace the log with a player test hook and an independent position read. Include a short real-time control for decoding and buffering, which accelerated samples skip.</p>
+    <p>For a screenshot, <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/locations.md">declare the destination and capture point</a>. An immediate capture verifies the visible item before and after collecting the image. A deferred request verifies the screen now and records its state. Later screenshots have separate receipts identifying a recreation or a verified checkpoint restore.</p>
 
-    <h2 id="time">Time control</h2>
-    <pre><code>node examples/clock.mjs
-node lab.mjs --compare-runners 3</code></pre>
-    <p>The first example crosses leap day, checks expiry and detects a frozen database clock. The second compares serial and concurrent reading histories. Use one <code>calendar</code> with participants for the app, service and database. Wait for pending writes before advancing. Verify timestamps with <code>verifyClock</code> and keep wall time for deadlines.</p>
-
-    <h2 id="safety">Keep production isolated</h2>
+    <h2 id="safety">Isolation checklist</h2>
     <ul>
-      <li>Use a disposable database, fictional identities and test builds. Stop before the first action if the environment or destination is unexpected.</li>
-      <li>Allow only sandbox traffic. Block real sign-in providers, payments, messaging and analytics. Leave system clocks alone.</li>
-      <li>Keep credentials out of plans and reports. Skip captures on sensitive screens. Inspect every exported file before sharing it.</li>
-      <li>Reset between comparison runs. Keep the same sandbox throughout a hybrid run. Release devices and destroy temporary profiles afterward.</li>
+      <li>Use a disposable database, synthetic accounts and test builds. Stop before the first action if the environment or destination is unexpected.</li>
+      <li>Allow only sandbox traffic. Block production sign-in providers, payments, messaging and analytics. Leave system clocks unchanged.</li>
+      <li>Keep credentials out of plans and reports. Skip captures on sensitive screens. Inspect the entire recording before sharing any clip.</li>
+      <li>Reset between comparison runs. Keep one sandbox throughout a hybrid run. Release devices and remove temporary profiles after each run.</li>
     </ul>
-    <a href="index.html#demo">← Back to the film club</a>
+    <a href="cli.html">Look up commands, output files and exit codes →</a>
   </article>
 </div>
