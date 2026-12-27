@@ -39,8 +39,9 @@ Open `reports/<id>/replay.html`. Each folder also has the input plan, event log,
 | Simulation | Decisions, expected session transitions and planned captures. This is what the commands above generate. |
 | Server only | Your adapter calls an isolated service, moves its clock and verifies stored effects. |
 | Client + server | Your adapter operates a running application and collects both app readings and independent server receipts. |
+| Hybrid | One ordered run combines direct API visits with app milestones and a seeded sample. Each step records the target and routing reason. |
 
-The latter two need your application’s integration. A simulated refresh gives no evidence that a real token rotated. A capture request becomes evidence only when a driver supplies the image or recording.
+The three observed modes need your application’s integration. A simulated refresh gives no evidence that a real token rotated. A capture request becomes evidence only when a driver supplies the image or recording. See [routing visits](docs/integration.md#route-visits) for a working local Edge example.
 
 ## Connect an application
 
