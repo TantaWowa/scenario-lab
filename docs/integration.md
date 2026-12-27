@@ -132,9 +132,26 @@ Run [the clock example](../examples/clock.mjs) with `node examples/clock.mjs`. I
 
 For a quiz, workout or reading interval, send the same samples to the app’s timer. `samples` models playback, pauses, backgrounding, stalls and seeks. Accelerated samples cannot prove decoding, buffering, ad delivery or real-time heartbeat behavior over the entire duration. Decode a short real segment and test a separate real-time control.
 
-Use `captures({first:true,days:[30,90],every:20,actions:['finish']})` as a predicate on `{index,day,action,firstVisit,failed}`. Indices and days start at one. Failures always qualify. Suppress credential screens even on failures. Use dense evidence for short controls and sparse evidence for long runs.
+### Sampling and observed reports
 
-`renderEvidence({title,description,tracks})` returns standalone HTML. Give each track a `mode` of `server-only` or `client+server`, a platform, context, wall time and steps. Steps include a day, ISO instant, actor, name, status, facts and optional frames. Capture the full device recording once, align its origin to the monotonic timer, then use `clipRanges(steps,durationMs,{offsetMs})`. A missing interval returns null. Verify coverage before publication. Embed only reviewed MP4 and PNG, JPEG or WebP data URLs. Keep access controlled.
+Use `captures({first:true,days:[30,90],every:20,actions:['finish']})` as a predicate on `{index,day,action,firstVisit,failed,sensitive}`. Indices and days start at one. Capture failures even between milestones. Pass `sensitive:true` for credential screens to suppress screenshots even on failures.
+
+`renderEvidence({title,description,tracks})` returns standalone HTML. Each track has a `platform`, `mode` (`server-only`, `client+server` or `hybrid`), `wallMs` and `steps`. Use `planned: run.coverage.planned` to preserve the original denominator after an early stop. It defaults to the number of steps without a `parent`. Optional `metrics` pairs use `[value, label]`.
+
+| Event fields | What to provide |
+| --- | --- |
+| `day`, `at`, `actor`, `name`, `status` | Day number, zoned ISO instant, actor alias, display title and result such as `passed` or `failed`. Supply `device` and a short `action` for filtering. |
+| `mode`, `platform`, `reason` | Required on each hybrid event. Give the actual route (`server-only` or `client+server`), target and reason. A single-mode track supplies defaults for mode and platform. |
+| `attempted`, `observed`, `parent` | Preserve the runner's values, including `false` for missing receipts. A failed check with a receipt is still observed. Without flags, passed and failed steps count as observed. Follow-up actions stay out of the planned denominator and observed numerator. |
+| `clockGapMs`, `renewed`, `wallMs` | Peak measured clock difference, boolean renewal result and elapsed event time. Omit unknown measurements. |
+| `capture`, `frames`, `clip` | Supply `skipped` for a deliberate omission and `missing` for a capture that failed. Actual frames or a clip imply `captured`. By default, a client attempt without media reads as missing. Server-only steps skip media. |
+| `facts`, `proof` | Optional `[label, value]` pairs for the summary and expandable receipts. |
+
+Record the client once. Align its start to the runner's monotonic timer and call `clipRanges(steps,durationMs,{offsetMs})` on the measured `startMs` and `endMs` values. Assign each returned range to the matching event's `clip`. A server-only or sensitive step, an absent interval or a range outside the recording yields `null`. Check the first and last clips in Edge.
+
+Review the **entire** recording before embedding it as `track.movie`. A clip only controls playback. Exclude or redact private entry at the source, and check aliases, labels, receipts and captions. Use embedded MP4 and PNG, JPEG or WebP data URLs. Keep access controlled.
+
+Run `node test/evidence-edge.mjs` with `PLAYWRIGHT_ROOT` pointing to a project with Playwright installed. It generates a local recording and checks mixed routes, filters, mobile widths and playback ranges in Edge.
 
 ## Before a long run
 

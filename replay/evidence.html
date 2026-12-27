@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; base-uri 'none'; form-action 'none'">
 <title>Scenario Lab</title>
 <style>@@STYLE@@</style>
 </head>
@@ -13,20 +14,39 @@
 <header><div><p id="label" class="eyebrow"></p><h1 id="title"></h1><p id="description"></p></div>
 <button id="playAll">▶ &nbsp; Play recording</button></header>
 <div id="tracks" class="tabs" aria-label="Choose a run"></div>
-<div id="totals" class="panel"></div>
-<section class="panel calendar"><div class="row"><h2>Timeline</h2><span id="dateRange" class="muted"></span></div>
-<div class="days" id="days"></div></section>
+<section class="panel summary" aria-label="Run totals">
+<div id="totals"></div>
+<div id="coverage"></div>
+<div id="metrics"></div>
+</section>
+<section class="panel calendar">
+<div class="row"><h2>Timeline</h2><span id="dateRange" class="muted"></span>
+<select id="day" aria-label="Jump to day"></select></div>
+<div class="days" id="days"></div>
+<div id="filters">
+<select id="actor" aria-label="Filter by person"></select>
+<select id="device" aria-label="Filter by device"></select>
+<select id="event" aria-label="Filter by action"></select>
+<select id="route" aria-label="Filter by execution mode"></select>
+<select id="evidence" aria-label="Filter by capture"></select>
+<select id="result" aria-label="Filter by status"></select>
+</div></section>
 <main>
 <section class="panel events">
-<div class="row"><h2 id="events"></h2><select id="actor" aria-label="Filter by person"></select></div>
+<div class="row"><h2 id="events" aria-live="polite"></h2><button id="clear">Clear filters</button></div>
+<p id="empty" hidden></p>
 <div id="list" aria-label="Events"></div>
 </section>
 <section id="detail" class="panel">
 <div class="row" id="focus"><span class="eyebrow" id="when"></span><b id="status"></b></div>
 <h2 id="action"></h2>
+<div id="path"></div>
+<p id="reason"></p>
 <p id="outcome"></p>
+<div id="readings"></div>
 <section id="capture">
-<div class="media"><img id="screen" alt="Selected screen"><video id="recording" playsinline muted controls preload="metadata" hidden></video></div>
+<p id="between">No event is linked to this part of the recording.</p>
+<div class="media"><img id="screen" alt="Selected screen" hidden><video id="recording" playsinline muted controls preload="metadata" hidden></video></div>
 <div class="row" id="tools"><div id="frames" class="tabs"></div><button id="play">▶ Play visit</button></div>
 <p class="tiny" id="caption"></p>
 </section>

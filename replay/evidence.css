@@ -24,6 +24,7 @@ p {
 }
 body {
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .wrap {
   max-width: 1250px;
@@ -40,7 +41,7 @@ nav strong,
   gap: 10px;
 }
 nav {
-  height: 66px;
+  height: 55px;
   border-bottom: 1px solid var(--rule);
 }
 nav strong {
@@ -48,17 +49,17 @@ nav strong {
   letter-spacing: -0.8px;
 }
 header {
-  padding: 30px 0 24px;
+  padding: 18px 0;
   align-items: end;
 }
 header p {
   max-width: 770px;
 }
 h1 {
-  font-size: clamp(29px, 4vw, 49px);
+  font-size: clamp(27px, 4vw, 40px);
   line-height: 1.08;
   letter-spacing: -0.057em;
-  margin: 9px 0;
+  margin: 5px 0;
 }
 h2 {
   font-size: 20px;
@@ -150,10 +151,35 @@ button[aria-pressed='true'] {
   padding: 21px;
   min-width: 0;
 }
+.summary {
+  padding: 16px 20px;
+  margin-bottom: 14px;
+}
 #totals {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin-bottom: 14px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+#coverage,
+#metrics {
+  display: flex;
+  gap: 5px 24px;
+  flex-wrap: wrap;
+  color: var(--gray);
+  font-size: 13px;
+}
+#coverage {
+  padding-top: 10px;
+  margin-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+#metrics {
+  margin-top: 5px;
+}
+#coverage b,
+#metrics b {
+  margin-left: 6px;
+  color: var(--ink);
 }
 #totals div {
   padding-left: 25px;
@@ -165,10 +191,10 @@ button[aria-pressed='true'] {
 }
 #totals strong {
   display: block;
-  font-size: clamp(23px, 2.3vw, 34px);
+  font-size: clamp(22px, 2.2vw, 30px);
   line-height: 1.1;
   letter-spacing: -0.045em;
-  margin-bottom: 7px;
+  margin-bottom: 3px;
 }
 small,
 .muted,
@@ -183,7 +209,30 @@ small,
 .calendar h2 {
   font-size: 17px;
 }
+#dateRange {
+  flex: 1;
+}
+#filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+#filters select {
+  min-width: 0;
+  flex: 1 1 130px;
+  text-overflow: ellipsis;
+}
+select {
+  padding: 7px;
+  font-size: 13px;
+}
+select:not(:has(option:first-child:checked)) {
+  border-color: #1d674f;
+  background: #e9f9d8;
+}
 .days {
+  position: relative;
   display: flex;
   gap: 5px;
   overflow-x: auto;
@@ -192,7 +241,7 @@ small,
 .days button {
   padding: 6px 5px;
   flex: 1;
-  min-width: 29px;
+  min-width: 36px;
   border-radius: 7px;
   font-size: 12px;
 }
@@ -206,6 +255,10 @@ small,
   height: 4px;
   border-radius: 4px;
   margin-top: 5px;
+}
+.days [aria-current] {
+  border-color: var(--ink);
+  font-weight: 800;
 }
 .days .bad i {
   background: #c05135;
@@ -222,12 +275,23 @@ main {
 .events .row {
   padding: 0 5px 14px;
 }
-.events select {
-  max-width: 56%;
-  padding: 7px 10px;
+#clear {
+  border: none;
+  font-size: 13px;
+  padding: 5px;
+}
+#clear:disabled {
+  color: var(--gray);
+  cursor: default;
+  background: transparent;
+}
+#empty {
+  padding: 5px;
 }
 #list {
+  position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-height: 745px;
   overflow: auto;
@@ -271,8 +335,40 @@ main {
   margin: 9px 0 5px;
   font-size: 25px;
 }
+#path {
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--ink);
+}
+#reason,
 #outcome {
-  margin-bottom: 16px;
+  margin-top: 5px;
+  font-size: 14px;
+}
+#readings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: #f4f6f1;
+  border-radius: 11px;
+}
+#readings b {
+  display: block;
+  font-size: 14px;
+}
+#capture {
+  margin-top: 15px;
+}
+#detail.between > :not(#capture),
+.between #tools,
+#detail:not(.between) #between {
+  display: none;
+}
+.facts:empty,
+p:empty {
+  display: none;
 }
 .media {
   width: 100%;
@@ -375,8 +471,9 @@ footer p:last-child {
   #detail {
     padding: 15px;
   }
-  .facts {
-    grid-template-columns: repeat(2, 1fr);
+  .facts,
+  #readings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   #totals div {
     padding-left: 12px;
@@ -416,12 +513,25 @@ footer p:last-child {
     width: fit-content;
   }
   #totals {
-    grid-template-columns: 1fr 1fr;
-    gap: 16px 4px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px 5px;
   }
-  #totals div:nth-child(odd) {
+  #totals strong {
+    font-size: 19px;
+  }
+  #totals div:first-child {
+    grid-column: span 2;
+  }
+  #totals div:nth-child(3) {
     border: none;
     padding-left: 4px;
+  }
+  #coverage,
+  #metrics {
+    gap: 3px 16px;
+  }
+  #filters select {
+    flex-basis: calc(50% - 4px);
   }
   main {
     display: flex;
@@ -437,8 +547,13 @@ footer p:last-child {
   #action {
     font-size: 22px;
   }
+  .calendar .row {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
   #dateRange {
-    font-size: 11px;
+    flex-basis: 100%;
+    order: 1;
   }
   .media img,
   .media video {
@@ -454,7 +569,7 @@ footer p:last-child {
     gap: 7px;
   }
   .days button {
-    min-width: 38px;
+    min-width: 40px;
   }
   .item {
     padding: 9px 12px;
