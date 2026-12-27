@@ -1,4 +1,4 @@
-export { calendar, drive } from './lib/time.mjs'
+export { calendar, drive, visitRoutes } from './lib/time.mjs'
 export { samples } from './lib/media.mjs'
 export { edge, browserSessions, localOrigin } from './lib/web.mjs'
 export { template, generatePeople, projects, registerProject, descriptions } from './lib/templates.mjs'

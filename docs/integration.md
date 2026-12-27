@@ -64,7 +64,31 @@ Optional `react` events carry a `parent` dispatch ID instead of a plan index. Th
 
 - **Server only** — reset disposable data, authenticate through that service, execute the action and independently read the stored result.
 - **Client + server** — reserve a test device, use the actual app, capture a screen reading and correlate the request with a server readback by user, subject, kind and time. Record how the client was operated, including direct calls to app actions, high-level UI input and substituted media samples.
+- **Hybrid** — share one sandbox and clock across direct API and app visits. Keep API credentials separate from each device’s session, cache and offline queue. Only the app should update that device’s state.
 - **Studio** — supply a local adapter with `{project, name, async run(id, progress)}`. Read the saved plan from the report directory, call `progress(day)`, write actual results with `attachObservations(directory, observation)` and return a boolean. The local editor serializes these checks. Credentials stay outside the plan and report directories.
+
+### Route visits
+
+Use `visitRoutes` with the existing runner. Start a fresh sandbox for each comparison mode, then keep it for the full history. Here `api` and `app` are your drivers for that same service.
+
+```js
+import { drive, visitRoutes } from '@tantawowa/scenario-lab'
+
+const route = visitRoutes({ mode: 'hybrid', seed: script.seed, sample: 0.1, client: 'Edge' })
+const target = (event) => event.mode === 'server-only' ? api : app
+const run = await drive(script, {
+  advanceTo: (at) => sandbox.advanceTo(at),
+  confirm: (event) => target(event).confirm(event),
+  perform: (event) => target(event).perform(event)
+}, { route, requireConfirmation: true })
+```
+
+- `server-only` and `client+server` keep every visit on the selected path. In `hybrid`, use `force: 'server-only'` or `force: 'client+server'` for a required path. Otherwise `milestone: true` or a nonempty `captures` list selects the app. Add a short `reason` to explain a requirement or milestone.
+- Remaining visits use a stable draw per seed, actor, device and instant. The sample fraction defaults to 0.1. Zero leaves only required client visits and milestones. One selects every eligible visit. A stable `visitId` replaces the instant for sampling related actions together. Apply the same requirements to all actions in that visit. Keep random device session IDs separate.
+- Call `route(event)` directly for a preview. It returns `{mode, platform, reason}`. For a client the platform comes from `event.platform`, then `client`, then `device` or `action.device`, defaulting to `Client`. Use `server` to rename the default `API` target.
+- `drive` passes the selected fields to the adapter and saves them on the step, including failures and reactions. Return observed `mode` and `platform` alongside the identity or facts when available. A mismatch fails the step. Let client errors propagate. The runner never retries them through the API. Check `attempted` and `observed` before counting any route as evidence.
+
+Set `PLAYWRIGHT_ROOT` to a project with Playwright and run `node test/hybrid-edge.mjs`. The loopback journal runs seven visits per mode and compares stored entries after each. Two isolated Edge contexts exercise expired sessions and a queued edit. A phone retains its old cache and draft through a direct server write and a sampled tablet visit. The app reconciles them on reconnect. The server-only control defers the draft until the same point and provides no browser evidence.
 
 ## Move all relevant clocks
 
