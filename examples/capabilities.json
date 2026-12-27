@@ -2,6 +2,14 @@
   "project": "lantern",
   "roles": ["viewer", "editor"],
   "devices": ["phone", "tv", "desk"],
+  "destinations": {
+    "player": {
+      "devices": ["phone", "tv"],
+      "params": ["film"],
+      "state": { "seconds": { "type": "number", "min": 0, "tolerance": 1 } }
+    },
+    "shelf": { "devices": ["phone", "tv"] }
+  },
   "actions": {
     "publish": {
       "roles": ["editor"],
@@ -18,13 +26,15 @@
         "seconds": { "type": "integer", "min": 1, "max": 7200, "required": true }
       },
       "observations": { "position": { "type": "number" } },
-      "captures": ["player"]
+      "captures": ["player"],
+      "points": { "paused": "player" }
     },
     "browse": {
       "roles": ["viewer"],
       "parameters": { "topic": { "type": "string", "choices": ["sky", "craft"] } },
       "observations": { "visible": { "type": "boolean" } },
-      "captures": ["shelf"]
+      "captures": ["shelf"],
+      "points": { "selection": "shelf" }
     }
   }
 }

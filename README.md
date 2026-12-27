@@ -40,6 +40,8 @@ Open `reports/<id>/replay.html`. Each folder also has the input plan, event log,
 
 [Report on a saved journey](docs/reports.md) with `scenario-lab --report reports/opening`. Use `--studio` to [build a reusable layout](docs/studio.md#build-a-report), `--summary` for compact JSON or `--html` for an offline report.
 
+[Record a location](docs/locations.md) to check a visible destination during a client visit and request a screenshot now or later.
+
 ## What ran?
 
 | Execution | What the result shows |

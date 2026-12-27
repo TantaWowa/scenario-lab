@@ -4,7 +4,7 @@ Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. These
 
 ```sh
 npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.4
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.5
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 lab=./node_modules/.bin/scenario-lab
