@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Scenario Lab · Replay</title>
+<style>@@css@@</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#1a302a"/><path d="M9 15q0-3 2.5-3l13 8-13 8Q9 28 9 25Z" fill="#c6f36d"/><path d="M21 12l12 8-12 8M16 12l12 8-12 8" stroke="#c6f36d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Scenario Lab</h1><span class="product">Replay</span>
+  </div>
+  <div class="top-actions">
+    <span class="mode"><span data-icon="flask"></span> <span id="mode">Simulation</span></span>
+    <button id="captures" class="pill" hidden></button>
+    <button id="checks" class="pill"></button>
+  </div>
+</header>
+<main>
+  <section id="console" aria-label="Playback">
+    <div class="transport">
+      <div><span id="period"></span><h2 id="date"></h2><span id="day"></span></div>
+      <div class="buttons">
+        <button id="restart" data-icon="restart" title="Start over" aria-label="Start over"></button>
+        <button id="prev" data-icon="prev" title="Previous turn (Left)" aria-label="Previous turn"></button>
+        <button id="play" title="Play (Space)" aria-label="Play"></button>
+        <button id="next" data-icon="next" title="Next turn (Right)" aria-label="Next turn"></button>
+        <select id="speed" aria-label="Replay speed" title="Turns per second">
+          <option value="0.5">0.5×</option>
+          <option value="1">1×</option>
+          <option selected value="2">2×</option>
+          <option value="4">4×</option>
+          <option value="8">8×</option>
+        </select>
+      </div>
+    </div>
+    <div id="timeline">
+      <div class="chart-head"><strong id="chart-label">Daily viewers</strong><span class="legend"><i></i>Admin change</span><span id="window"></span></div>
+      <div id="scrubber">
+        <svg id="trend" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <i id="pin"></i>
+        <div class="hint" id="hint" hidden></div>
+        <input id="seek" aria-label="Simulation date" type="range" min="1" step="1">
+      </div>
+      <div id="months"></div>
+    </div>
+  </section>
+  <section class="metrics" id="metrics" aria-label="Simulation totals"></section>
+  <div id="workspace">
+    <section id="board">
+      <nav id="tabs" aria-label="Inspect the simulation">
+        <button data-tab="players">Players <span id="people"></span></button>
+        <button data-tab="calendar">Timeline</button>
+        <button data-tab="changes">Changes</button>
+        <button data-tab="events">Events</button>
+        <button data-tab="report">Analytics</button>
+      </nav>
+      <section id="players">
+        <div class="section-head"><h2 id="viewer-title">Viewers</h2><span id="presence"></span></div>
+        <div class="grid" id="viewers"></div>
+        <div class="section-head"><h2 id="admin-title">Administrators</h2><button id="recent-change"></button></div>
+        <div class="grid" id="admins"></div>
+      </section>
+      <section id="calendar" class="page" hidden>
+        <div class="section-head"><button id="month-back" data-icon="prev" aria-label="Previous month"></button><h2 id="month-label"></h2><button id="month-next" data-icon="next" aria-label="Next month"></button></div>
+        <div id="legend"><span class="seen">Visit</span><span class="key">Completion or handoff</span><span class="refresh">Refresh</span><span class="boundary">Expiry or stale sync</span><span class="edited">Admin</span><span>• Scripted</span></div>
+        <div id="matrix"></div>
+        <div class="section-head"><h2 id="picked-day"></h2><button id="inspect-date">Events →</button></div>
+        <p id="picked-detail" class="dim"></p>
+      </section>
+      <section id="changes" class="page" hidden>
+        <div class="section-head"><h2>App settings</h2><span class="as-of"></span></div>
+        <div id="config"></div>
+        <div class="section-head"><h2>Change history</h2><span id="change-count"></span></div>
+        <div id="change-feed" class="scroll"></div>
+      </section>
+      <section id="events" class="page" hidden>
+        <button id="clear-date" class="pill" hidden></button><div class="filters">
+          <input id="search" type="search" placeholder="Find a player, device, title…" aria-label="Find activity">
+          <select id="group" aria-label="Filter activity">
+            <option value="all">All activity</option><option value="watch">Playback</option>
+            <option value="session">Sessions</option><option value="library">Library</option>
+            <option value="social">Chat &amp; sharing</option><option value="sync">Downloads &amp; sync</option>
+            <option value="admin">Admin</option>
+            <option value="visits">Visits</option><option value="complete">Completions</option>
+            <option value="refresh">Refreshes</option><option value="handoffs">Device handoffs</option>
+            <option value="stale">Stale syncs</option>
+          </select>
+          <label><input type="checkbox" id="turn-only"> This turn</label>
+        </div>
+        <div class="section-head"><h2>Event log</h2><span id="event-count"></span></div>
+        <div id="event-feed" class="scroll"></div>
+      </section>
+      <section id="report" class="page" hidden></section>
+    </section>
+    <aside id="detail" aria-label="Player details">
+      <div class="section-head"><h2>Player profile</h2><button id="close-profile" aria-label="Close profile" data-icon="close"></button><span class="profile-id"></span></div>
+      <div id="profile"></div>
+      <div id="personal"></div>
+      <div class="section-head"><h2>Recent activity</h2><button id="only-player">Full log <span data-icon="arrow"></span></button></div>
+      <div id="personal-feed" class="scroll"></div>
+    </aside>
+  </div>
+  <footer><span id="footnote"></span><span id="keyhint">Space to play or pause &nbsp; · &nbsp; ← → to step</span></footer>
+</main>
+<div id="backdrop" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" data-icon="close" aria-label="Close"></button></div>
+  <div id="dialog-content"></div>
+</dialog>
+<script id="recording" type="application/json">@@data@@</script>
+<script>@@js@@</script>
+</body>
+</html>

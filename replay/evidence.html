@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Scenario Lab</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="row brand"><strong><svg width="29" height="29" viewBox="0 0 31 31" aria-hidden="true"><rect width="31" height="31" rx="8" fill="#103631"/><path fill="#dbfc78" d="M7 8l10 7.5L7 23z"/><path d="M15 8l10 7.5L15 23" stroke="#dbfc78" stroke-width="2.5" fill="none"/></svg>Scenario Lab</strong><span id="mode"></span></nav>
+<header><div><p id="label" class="eyebrow"></p><h1 id="title"></h1><p id="description"></p></div>
+<button id="playAll">▶ &nbsp; Play recording</button></header>
+<div id="tracks" class="tabs" aria-label="Choose a run"></div>
+<div id="totals" class="panel"></div>
+<section class="panel calendar"><div class="row"><h2>Timeline</h2><span id="dateRange" class="muted"></span></div>
+<div class="days" id="days"></div></section>
+<main>
+<section class="panel events">
+<div class="row"><h2 id="events"></h2><select id="actor" aria-label="Filter by person"></select></div>
+<div id="list" aria-label="Events"></div>
+</section>
+<section id="detail" class="panel">
+<div class="row" id="focus"><span class="eyebrow" id="when"></span><b id="status"></b></div>
+<h2 id="action"></h2>
+<p id="outcome"></p>
+<section id="capture">
+<div class="media"><img id="screen" alt="Selected screen"><video id="recording" playsinline muted controls preload="metadata" hidden></video></div>
+<div class="row" id="tools"><div id="frames" class="tabs"></div><button id="play">▶ Play visit</button></div>
+<p class="tiny" id="caption"></p>
+</section>
+<div class="facts" id="facts"></div>
+<details id="receipts"><summary id="proof"></summary><div id="observed"></div></details>
+</section>
+</main>
+<footer><p id="context"></p><p id="scope"></p></footer>
+</div>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>@@SCRIPT@@</script>
+</body>
+</html>

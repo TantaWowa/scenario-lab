@@ -1,0 +1,39 @@
+{
+  "name": "@tantawowa/scenario-lab",
+  "version": "0.2.0",
+  "description": "Reproducible behavior over virtual calendars, with small local decision models and portable reports.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./web": "./lib/web.mjs",
+    "./media": "./lib/media.mjs",
+    "./time": "./lib/time.mjs",
+    "./intent": "./lib/intent.mjs",
+    "./kernel": "./kernel.mjs",
+    "./studio": "./studio.mjs",
+    "./cli": "./lab.mjs",
+    "./report": "./lib/report.mjs",
+    "./child": "./lib/child.mjs",
+    "./device": "./lib/device.mjs",
+    "./duration": "./lib/duration.mjs",
+    "./evidence": "./lib/evidence.mjs"
+  },
+  "scripts": {
+    "start": "node studio.mjs",
+    "test": "node --import ./examples/register.mjs --test test/*.test.mjs",
+    "example": "node lab.mjs --project lantern"
+  },
+  "license": "MIT",
+  "repository": "github:TantaWowa/scenario-lab",
+  "files": [
+    "*.mjs",
+    "lib",
+    "web",
+    "replay",
+    "docs",
+    "examples"
+  ]
+}

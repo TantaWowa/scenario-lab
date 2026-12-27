@@ -1,0 +1,81 @@
+# Integrating a project
+
+Start with one reversible workflow and two users in a local sandbox. Pick an observable effect such as resuming a lesson. Test the same dated script against the server API and the running app. Compare both against the expected result separately.
+
+## Keep the boundary small
+
+| In Scenario Lab | In the application repository |
+| --- | --- |
+| Seeded turns, intent scoring, calendars, ordered dispatch | User goals, actions, content, feature changes and invariants |
+| User and logical device keys, restore modes | Session storage, navigation, cleanup, login and screenshots |
+| Time coordination and duration samples | Test clocks, database time, player hooks and telemetry |
+| HTML, playback ranges and reports | Redaction, labels, evidence retention and publication |
+
+Pin an audited commit in `tools/scenario-lab`. In a private entry module call `registerProject(project)`, then import `./tools/scenario-lab/lab.mjs` for the CLI or start `studio({folder, adapter})` from `studio.mjs` on `127.0.0.1`. Register before importing the CLI. Only the standalone CLI and studio load the fictional examples automatically.
+
+Copy [the small workshop definition](../examples/workshop.mjs) into your project and change its IDs, people, actions and rules. Every routine has a visit chance, local hour expressed in UTC, time budget in seconds and preferred action. Each person needs a stable ID, a name, a persona that references a routine, interests and devices. Activity weights in `available(state, day, person)` restrict choices. The state holds the last day of each action. `afterAction(state, kind, day)` can update additional fields. Use a descriptive `profile` field only when useful. Intent scoring uses each person's stated goal.
+
+Use `kind: 'media'` for playback, downloads, title availability and editorial changes. See [Lantern Cinema](../examples/lantern.mjs). For a precise beat add a choice with `day`, `player`, `device`, `action` and optionally a media `title` ID and `seconds`. Set `attendance: 'rest'` to skip a day. A goal checks minimum and maximum counts, optionally within a day range and for one user. A checkpoint selects the first matching event and requests a screenshot, video or note. Capture requests persist separately from evidence.
+
+## Choose an execution mode
+
+Call `study(plan)` for the deterministic simulation and `scenarioFor(ledger)` for ordered events. Only drive events that represent inputs. Derived outcomes such as an expected refresh should become assertions when the system owns the decision. Keep the original seed, dates and actions for comparisons. Never substitute a direct API action for a failed UI action.
+
+Use `drive({name,seed,actors,events}, adapter, {speed, signal, onStep})` or your existing test runner. Each event has an actor key, zoned `at` and action. Implement `adapter.advanceTo(iso)` and `perform(event, actor, id)`. Return `{facts}` with measurements and optional `image` or `video`. The optional `react` hook can return later events. A clock failure stops dispatch. Save failures even when evidence capture also fails.
+
+- **Server only** — reset disposable data, authenticate through that service, execute the action and independently read the stored result.
+- **Client + server** — reserve a test device, use the actual app, capture a screen reading and correlate the request with a server readback by user, subject, kind and time. Record how the client was operated, including direct calls to app actions, high-level UI input and substituted media samples.
+- **Studio** — supply a local adapter with `{project, name, async run(id, progress)}`. Read the saved plan from the report directory, call `progress(day)`, write actual results with `attachObservations(directory, observation)` and return a boolean. The local editor serializes these checks. Credentials stay outside the plan and report directories.
+
+## Move all relevant clocks
+
+Use UTC instants with timezones and a monotonic wall clock for the runner's own deadlines. `calendar({participants,speed})` drains pending work, advances participants, checks optional `readTime()` and waits for `settle()`. A speed of zero advances as soon as dependencies finish. Positive values cap the multiplier. Advancing time never rewinds a live run. Reset the fixture for a fresh timeline.
+
+```js
+const clock = calendar({participants:[accounts, api, database, device]})
+await clock.advanceTo('2027-03-01T09:00:00.000Z')
+```
+
+Each participant implements `advanceTo(iso)`. For clocks that keep ticking, measure skew and enforce a bound in the adapter. Compare the app’s event time and actual database timestamp as well. Log receipt time separately. Quiesce old work before switching identity. Keep shared time still until every active participant acknowledges. If two durations overlap, schedule each sample in timestamp order or serialize the visits.
+
+A Node child can opt into `preload` from `lib/child.mjs` via `fork(entry, [], {execArgv:['--require',preload], env:{...localEnvironment, NODE_ENV:'test', SCENARIO_CLOCK:'isolated-child'}})`. Use `moveChild(child,offsetMs)` with forward offsets. It changes the child's JavaScript date, which continues ticking. It leaves OS clocks, native timers, browser contexts, external authentication and database functions alone. Use a process-local injected clock or isolated database for each remaining dependency. The driver must reject unexpected environments and network destinations, especially external identity, mail, billing and analytics services.
+
+## Reuse a device
+
+`deviceSessions({open,capture,registry})` pairs each actor with a logical device. Call `changeUser({actor,device,at,mode})` on a serialized device. It captures the outgoing profile before opening the next. `checkpoint()` captures the active one and returns a small registry with aliases, opaque profile keys, session presence and location availability. It contains no passwords or tokens. Keep it private. Restoring a registry requires the matching device-side data.
+
+| Mode | App responsibility |
+| --- | --- |
+| `new` | Open a fresh isolated namespace. A known key cannot be overwritten. |
+| `cold` | Relaunch with the existing session or signed-out state. Ignore the prior route. |
+| `resume` | Restore both session and a saved location, including domain state such as playhead. |
+
+Stop the old player, drain outstanding writes, detach observers and swap the entire user namespace, including cookies, databases, caches and queued offline data. Each client implements `open({profile,actor,device,mode,at,restart})` and returns observed `{profile,at,session,restored}`. Implement `capture` to persist local state and return `{profile,session,hasLocation}`. After a failed switch, release and reset the device. Inspect [the executable contract](../examples/device.mjs).
+
+For Playwright, `browserSessions(browser,{origin,capacity:1})` uses one browser and isolated contexts. `await pool.changeUser(actor,device,at)` returns a page. `changeSystemTime(iso)` sets that context’s fixed browser time. Capacity bounds active pages. Parked contexts retain browser storage in memory and need `pool.close()`. Persist navigation separately if required. Use loopback services and disposable profiles. This helper alone does not isolate a network.
+
+## Fast duration events and evidence
+
+```js
+await advanceDuration({
+  at: startedAt, seconds: 5400, first: 40, interval: 30, maxSamples: 3,
+  clock,
+  async sample({at, elapsed, final}) {
+    await player.advanceTestSample({at, position: start + elapsed, paused: final})
+    await receipts.expect({at, position: start + elapsed, final})
+  }
+})
+```
+
+The first sample crosses the regular progress threshold, the last lands exactly on the end. Omit `maxSamples` for a dense cadence. For a quiz, workout or reading interval, send the same samples to the app’s timer. `samples` models playback, pauses, backgrounding, stalls and seeks. Accelerated samples cannot prove decoding, buffering, ad delivery or real-time heartbeat behavior over the entire duration. Decode a short real segment and test a separate real-time control.
+
+Use `captures({first:true,days:[30,90],every:20,actions:['finish']})` as a predicate on `{index,day,action,firstVisit,failed}`. Indices and days start at one. Failures always qualify. Suppress credential screens even on failures. Use dense evidence for short controls and sparse evidence for long runs.
+
+`renderEvidence({title,description,tracks})` returns standalone HTML. Give each track a `mode` of `server-only` or `client+server`, a platform, context, wall time and steps. Steps include a day, ISO instant, actor, name, status, facts and optional frames. Capture the full device recording once, align its origin to the monotonic timer, then use `clipRanges(steps,durationMs,{offsetMs})`. A missing interval returns null. Verify coverage before publication. Embed only reviewed MP4 and PNG, JPEG or WebP data URLs. Keep access controlled.
+
+## Before a long run
+
+1. Sign in, create a second account, start a guest and return to the first. Sign out, restart and verify both other identities. Verify server-side identity on every switch.
+2. Resume one item across two profiles. Check the initial position, every requested sample and the final server value. Exercise both restore modes and a token boundary.
+3. Run a small server-only control and a small connected run. Check event ordering, duplicate IDs, unexpected extra stops and clock drift. Preserve failing cases.
+4. Pin the adapter revision and record which checks passed on each platform. Only enable proven platforms. Reset the sandbox, release devices in cleanup and compare final positions with the plan.

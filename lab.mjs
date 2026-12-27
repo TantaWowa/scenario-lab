@@ -1,0 +1,73 @@
+import { parseArgs } from 'node:util'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { template, saveRun, generatePeople, projects } from './index.mjs'
+
+if (!Object.keys(projects).length) await import('./examples/register.mjs')
+const strings = [
+  'plan',
+  'project',
+  'id',
+  'seed',
+  'days',
+  'turn-days',
+  'start',
+  'model',
+  'user',
+  'access-days',
+  'session-days',
+  'evidence',
+  'reports',
+  'add-users'
+]
+const { values } = parseArgs({
+  options: {
+    ...Object.fromEntries(strings.map((key) => [key, { type: 'string' }])),
+    help: { type: 'boolean' },
+    print: { type: 'boolean' }
+  }
+})
+if (values.help) {
+  console.log(`node lab.mjs [--plan file.json | --project ${Object.keys(projects).join('|')}] [--print]
+  [--id unique-run-name] [--user v01|all] [--seed 316] [--start 2027-01-01]
+  [--days 31] [--turn-days 1] [--model intent|weighted] [--add-users 10]
+  [--access-days 7] [--session-days 35] [--reports reports] [--evidence evidence.json]`)
+  process.exit()
+}
+if (values.plan && values.project) throw Error('Choose either a plan file or a project')
+const plan = values.plan ? JSON.parse(await readFile(values.plan, 'utf8')) : template(values.project)
+for (const [name, key] of Object.entries({ user: 'scope', start: 'startDate', model: 'model' }))
+  if (name in values) plan[key] = values[name]
+for (const [name, key] of Object.entries({
+  seed: 'seed',
+  days: 'days',
+  'turn-days': 'turnDays',
+  'access-days': 'accessDays',
+  'session-days': 'sessionDays'
+}))
+  if (name in values) plan[key] = Number(values[name])
+if (values['add-users']) plan.scenario.players.push(...generatePeople(plan, Number(values['add-users'])))
+if (values.print) {
+  console.log(JSON.stringify(plan, null, 2))
+  process.exit()
+}
+const id = values.id ?? 'run-' + Date.now()
+const folder = resolve(values.reports ?? 'reports')
+const summary = await saveRun(folder, id, plan, { evidence: values.evidence })
+const failed = summary.checks.filter((c) => !c.passed)
+console.log(
+  summary.app +
+    ' · ' +
+    summary.days +
+    (summary.days === 1 ? ' day · ' : ' days · ') +
+    summary.players +
+    (summary.players === 1 ? ' person · ' : ' people · ') +
+    summary.elapsedMs +
+    ' ms in simulation'
+)
+console.log(summary.totals)
+for (const detail of summary.omitted) console.log(detail)
+console.log(summary.checks.length - failed.length + '/' + summary.checks.length + ' checks passed')
+for (const c of failed) console.error(c.name + ' · ' + c.detail)
+console.log(resolve(folder, id, 'replay.html'))
+if (failed.length) process.exitCode = 1

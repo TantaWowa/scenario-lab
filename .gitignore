@@ -1,0 +1,14 @@
+.local/
+.env*
+node_modules/
+.artifacts/
+reports/
+*.log
+*.webm
+.DS_Store
+/run*.json
+/fork.json
+/replay.html
+*.tgz
+
+*.mp4

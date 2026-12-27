@@ -1,0 +1,154 @@
+import { createServer } from 'node:http'
+import { verification } from './lib/verification.mjs'
+import { readFile, readdir } from 'node:fs/promises'
+import { resolve, join, extname } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { randomUUID } from 'node:crypto'
+import { template, generatePeople, descriptions } from './lib/templates.mjs'
+import { study } from './lib/study.mjs'
+import { saveRun, files } from './lib/report.mjs'
+
+const types = {
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.html': 'text/html',
+  '.json': 'application/json',
+  '.csv': 'text/csv'
+}
+const assets = {
+  '/': 'web/index.html',
+  '/studio.css': 'web/studio.css',
+  '/studio.js': 'web/studio.js',
+  '/fields.js': 'web/fields.js',
+  '/art.js': 'replay/art.js'
+}
+const runKey = /^[a-z0-9][a-z0-9-]{0,71}$/
+const studioPolicy =
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const reportPolicy =
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+const short = (id, s) => ({
+  id,
+  title: s.title,
+  app: s.app,
+  project: s.project,
+  startDate: s.startDate,
+  days: s.days,
+  seed: s.seed,
+  model: s.model,
+  observed: s.observed,
+  observedState: s.observedState,
+  players: s.players,
+  events: s.events,
+  totals: s.totals,
+  created: s.created,
+  elapsedMs: s.elapsedMs,
+  checks: s.checks.length,
+  passed: s.checks.filter((c) => c.passed).length,
+  omitted: s.omitted
+})
+
+async function catalog(folder) {
+  const entries = await readdir(folder, { withFileTypes: true }).catch((e) => {
+    if (e.code === 'ENOENT') return []
+    throw e
+  })
+  const list = []
+  for (const d of entries) {
+    if (!d.isDirectory() || !runKey.test(d.name)) continue
+    try {
+      const summary = JSON.parse(await readFile(join(folder, d.name, 'summary.json'), 'utf8'))
+      list.push(short(d.name, summary))
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
+  return list.sort((a, b) => b.created.localeCompare(a.created))
+}
+
+async function body(req) {
+  const data = []
+  let length = 0
+  for await (const part of req) {
+    length += part.length
+    if (length > 1_000_000) throw Error('Plans must be under 1 MB')
+    data.push(part)
+  }
+  return JSON.parse(Buffer.concat(data).toString('utf8'))
+}
+
+export function studio({ folder = resolve('reports'), adapter } = {}) {
+  const app = verification(folder, adapter)
+  return createServer(async (req, res) => {
+    const host = '127.0.0.1:' + req.socket.localPort
+    function send(status, payload, mime = 'application/json', policy = studioPolicy) {
+      res.writeHead(status, {
+        'Content-Type': mime + '; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        'Cross-Origin-Resource-Policy': 'same-origin',
+        'Referrer-Policy': 'no-referrer',
+        'Content-Security-Policy': policy
+      })
+      res.end(Buffer.isBuffer(payload) ? payload : JSON.stringify(payload))
+    }
+    const blocked = () => send(403, { error: 'Use the local editor on this computer.' })
+    const missing = () => send(404, { error: 'No such resource' })
+    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host))
+      return blocked()
+    const path = req.url
+    try {
+      if (req.method === 'POST') {
+        if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
+          return blocked()
+        if (path === '/api/verify' && app.start) {
+          const input = await body(req)
+          if (typeof input?.id !== 'string' || !runKey.test(input.id) || Object.keys(input).length !== 1)
+            return blocked()
+          return send(202, await app.start(input.id))
+        }
+        if (!['/api/runs', '/api/generate', '/api/validate'].includes(path)) return missing()
+        const data = await body(req)
+        if (path === '/api/validate') {
+          study(data)
+          return send(200, { valid: true })
+        }
+        if (path === '/api/generate') return send(200, generatePeople(data.plan, data.count))
+        const id = 'run-' + Date.now() + '-' + randomUUID().slice(0, 6)
+        const s = await saveRun(folder, id, data)
+        return send(201, short(id, s))
+      }
+      if (req.method !== 'GET') return blocked()
+      if (Object.hasOwn(assets, path)) {
+        const file = assets[path]
+        return send(200, await readFile(new URL(file, import.meta.url)), types[extname(file)])
+      }
+      if (path === '/api/adapter') return send(200, app.status())
+      if (path === '/api/runs') return send(200, await catalog(folder))
+      if (path === '/api/projects') return send(200, descriptions())
+      const pack = path.match(/^\/api\/template\/([a-z][a-z0-9-]{0,63})$/)
+      if (pack && descriptions().some((p) => p.id === pack[1])) return send(200, template(pack[1]))
+      const match = path.match(/^\/reports\/([a-z0-9-]+)\/([a-z.]+)$/)
+      if (match && runKey.test(match[1]) && (files.includes(match[2]) || match[2] === 'observed.html')) {
+        const [, id, file] = match
+        const data = await readFile(join(folder, id, file))
+        if (file.endsWith('.csv'))
+          res.setHeader('Content-Disposition', 'attachment; filename="' + id + '-' + file + '"')
+        return send(200, data, types[extname(file)], reportPolicy)
+      }
+      return missing()
+    } catch (error) {
+      if (error.code === 'ENOENT') return missing()
+      if (error.code) return send(500, { error: 'Unable to read or write the local report.' })
+      send(400, { error: String(error.message).slice(0, 240) })
+    }
+  })
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!descriptions().length) await import('./examples/register.mjs')
+  const server = studio()
+  server.listen(Number(process.env.SCENARIO_LAB_PORT ?? 5191), '127.0.0.1', () =>
+    console.log('Scenario Lab · http://127.0.0.1:' + server.address().port)
+  )
+}
