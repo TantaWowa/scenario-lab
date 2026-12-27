@@ -47,10 +47,10 @@ The three observed modes need your application’s integration. A simulated refr
 
 ## Connect an application
 
-Pin this repository as a development dependency or submodule. Keep project definitions, test accounts, private fixtures and platform drivers in the consuming repository. Importing the library registers no projects and starts no services.
+Use [an exact npm development dependency](docs/integration.md#install-and-link) for a released version. The guide also covers a local tarball, an isolated npm link and existing submodules. Keep project definitions, test accounts, private fixtures and platform drivers in the consuming repository. Importing the library registers no projects and starts no services.
 
 ```js
-import { registerProject, template, study, scenarioFor } from './tools/scenario-lab/index.mjs'
+import { registerProject, template, study, scenarioFor } from '@tantawowa/scenario-lab'
 import project from './testing/project.mjs'
 
 registerProject(project)

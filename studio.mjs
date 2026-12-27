@@ -145,10 +145,12 @@ export function studio({ folder = resolve('reports'), adapter } = {}) {
   })
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+export async function startStudio() {
   if (!descriptions().length) await import('./examples/register.mjs')
   const server = studio()
   server.listen(Number(process.env.SCENARIO_LAB_PORT ?? 5191), '127.0.0.1', () =>
     console.log('Scenario Lab · http://127.0.0.1:' + server.address().port)
   )
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await startStudio()

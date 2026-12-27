@@ -2,6 +2,41 @@
 
 Start with one reversible workflow and two users in a local sandbox. Pick an observable effect such as resuming a lesson. Test the same dated script against the server API and the running app. Compare both against the expected result separately.
 
+## Install and link
+
+Use Node.js 22.15 or later. For a released version, replace `VERSION` in `npm install --save-dev --save-exact @tantawowa/scenario-lab@VERSION` with an exact version. Commit both `package.json` and `package-lock.json`. Run `npm ci` in CI. To upgrade, change the version with the same command and review both files. To roll back, restore both files from the earlier commit and run `npm ci`.
+
+Keep an existing Git submodule when you need an audited commit before release. Its relative imports and `node tools/scenario-lab/lab.mjs` still work. The CLI, loopback editor and reports use Node.js and web assets. They need no native installer or mobile runtime dependency.
+
+### Test a checkout before release
+
+In a disposable npm project, run these commands in a POSIX shell. Check the dry run for unexpected files, especially local settings, private fixtures and reports. The local install pins the tarball path and integrity, so keep the archive available for `npm ci` in this project.
+
+```sh
+checkout=/absolute/path/to/scenario-lab
+npm pack "$checkout" --dry-run
+archive=$(npm pack "$checkout" --silent)
+npm install --save-dev --save-exact "./$archive"
+./node_modules/.bin/scenario-lab --project lantern --id cinema
+./node_modules/.bin/scenario-lab --studio
+```
+
+Open [the editor](http://127.0.0.1:5191) and choose Reports, or open `reports/cinema/replay.html` directly. Plans and reports resolve from the directory where you run the command. Stop the editor with Ctrl+C.
+
+### Iterate without changing the pin
+
+From the consumer project, use a temporary npm prefix for the checkout link. The command leaves both tracked package files unchanged.
+
+```sh
+checkout=/absolute/path/to/scenario-lab
+prefix=$(mktemp -d)
+mkdir -p "$prefix/lib/node_modules"
+npm_config_prefix="$prefix" npm link --no-save --package-lock=false --ignore-scripts "$checkout"
+./node_modules/.bin/scenario-lab --project lantern --print
+```
+
+After testing, run `npm ci` to reinstall the locked dependencies. You can then remove the temporary prefix.
+
 ## Keep the boundary small
 
 | In Scenario Lab | In the application repository |
@@ -11,7 +46,7 @@ Start with one reversible workflow and two users in a local sandbox. Pick an obs
 | Time coordination and duration samples | Test clocks, database time, player hooks and telemetry |
 | HTML, playback ranges and reports | Redaction, labels, evidence retention and publication |
 
-Pin an audited commit in `tools/scenario-lab`. In a private entry module call `registerProject(project)`, then import `./tools/scenario-lab/lab.mjs` for the CLI or start `studio({folder, adapter})` from `studio.mjs` on `127.0.0.1`. Register before importing the CLI. Only the standalone CLI and studio load the fictional examples automatically.
+In a private entry module, call `registerProject(project)` from `@tantawowa/scenario-lab` before `await import('@tantawowa/scenario-lab/cli')`. For a local editor, import `studio` from `@tantawowa/scenario-lab/studio` and start `studio({ folder, adapter })` on `127.0.0.1`. For a submodule use `./tools/scenario-lab/index.mjs`, `./tools/scenario-lab/lab.mjs` and `./tools/scenario-lab/studio.mjs` respectively. Only the standalone CLI and studio load the fictional examples automatically.
 
 Copy [the small workshop definition](../examples/workshop.mjs) into your project and change its IDs, people, actions and rules. Every routine has a visit chance, local hour expressed in UTC, time budget in seconds and preferred action. Each person needs a stable ID, a name, a persona that references a routine, interests and devices. Activity weights in `available(state, day, person)` restrict choices. The state holds the last day of each action. `afterAction(state, kind, day)` can update additional fields. Use a descriptive `profile` field only when useful. Intent scoring uses each person's stated goal.
 
