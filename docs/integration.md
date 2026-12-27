@@ -12,6 +12,8 @@ Choose the entry point that matches how you define the test.
 
 For a complete example before writing a driver, follow the [quick start](https://scenariolab.tantawowa.com/guide.html#start).
 
+For deferred screenshots, connect the [local replay driver](locations.md#connect-studio) to the same project and session store. A report on its own has no device access.
+
 ## Install and link
 
 Use Node.js 22.15 or later. For a released version, replace `VERSION` in `npm install --save-dev --save-exact @tantawowa/scenario-lab@VERSION` with an exact version. Commit both `package.json` and `package-lock.json`. Run `npm ci` in CI. To upgrade, change the version with the same command and review both files. To roll back, restore both files from the earlier commit and run `npm ci`.

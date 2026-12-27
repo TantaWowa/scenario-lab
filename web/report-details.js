@@ -104,7 +104,7 @@ function recordList(body, entries, kind) {
 function entryTitle({ row, table, previous, comparison }) {
   const date = row.at && Number.isFinite(Date.parse(row.at)) ? new Date(row.at).toISOString().slice(0, 16).replace('T', ' ') : ''
   const state = comparison ? comparison.missing ? 'missing' : comparison.passed ? 'passed' : 'failed' : row.status
-  const title = joinText(row.actor, row.action, row.item, table === 'evidence' ? row.kind : '')
+  const title = joinText(row.actor, row.action, row.item, table === 'evidence' ? row.kind : row['capture.point'])
   const time = joinText(date, row.visitId, previous && previous.device + ' → ' + row.device,
     table === 'evidence' && row.start != null ? row.start + '–' + row.end + ' s' : '')
   const origin = joinText(row.source === 'server' ? 'Server only' : row.source, row.device)
@@ -164,11 +164,69 @@ function entryDetail(details, { row, table, previous, comparison }) {
       const visit = visits.get(id)
       if (!visit || linked.has(visit)) continue
       linked.add(visit)
+      if (visit['capture.point']) locationDetail(content, visit)
       content.insertAdjacentHTML('beforeend', visitDetail(visit))
       if (table !== 'evidence') for (const proof of visit.evidence) addMedia(content, proof)
     }
   }
   details.append(content)
+}
+
+const locationIssues = {
+  disabled: 'Capture disabled for this visit.',
+  'server-only': 'Server only. No device screen was recorded.',
+  'device-unavailable': 'Device unavailable.',
+  'content-unavailable': 'Content changed or unavailable.',
+  'session-expired': 'The device session expired.',
+  'checkpoint-unavailable': 'Checkpoint unavailable. No historical state confirmed.',
+  mismatch: 'The app, session, screen, item, position or clock did not match.',
+  unavailable: 'Could not confirm the destination or obtain a reviewed image.'
+}
+
+function locationDetail(content, visit) {
+  const panel = document.createElement('div')
+  panel.className = 'location'
+  const status = visit['location.status']
+  const screen = visit['location.screen']
+  const point = visit['capture.point']
+  const stamp = visit['location.at']?.replace('T', ' ').replace(/(\.000)?Z$/, ' UTC')
+  const summary = joinText(visit['capture.timing'], visit.source, visit.device, stamp)
+  panel.innerHTML = `<span class="overline">Recorded visit · ${esc(visit.visitId)}</span>
+    <h3>${esc(joinText(screen, point))}</h3><small>${esc(summary)}</small>`
+  content.append(panel)
+  if (!screen || !['captured', 'deferred'].includes(status)) {
+    const reason = visit.source === 'server' ? 'server-only' : status
+    return panel.append(locationIssues[reason] ?? 'No observed location for this visit.')
+  }
+  const history = document.createElement('div')
+  history.className = 'later'
+  history.dataset.visit = visit.visitId
+  if (visit.source === 'device') editor?.location(panel, visit)
+  else panel.append('Fixture reading only.')
+  panel.append(history)
+  for (const entry of snapshot.later ?? []) {
+    if (entry.visitId === visit.visitId) showAttempt(history, entry)
+  }
+}
+
+function showAttempt(history, entry) {
+  const { visitId, status, device, sourceDevice, screen, at, provenance, image } = entry
+  const figure = document.createElement('figure')
+  const action = image ? 'Later screenshot' : status === 'reopened' ? 'Reopened later' : 'Unverified attempt'
+  const mode = provenance === 'restored' ? 'Verified checkpoint restoration' :
+    provenance === 'recreated' ? 'Current-state recreation' : locationIssues[status]
+  const source = joinText('From ' + visitId, sourceDevice + ' → ' + device, screen)
+  const time = at.replace('T', ' ').replace('Z', ' UTC')
+  figure.innerHTML = `<figcaption><strong>${action}</strong> · ${esc(mode)}
+    <small>${esc(source)}<br>${esc(time)}</small></figcaption>`
+  if (image) {
+    const still = document.createElement('img')
+    still.alt = 'Later screenshot of ' + screen + ' on ' + device
+    still.onerror = () => still.replaceWith('Screenshot unavailable or unsupported.')
+    still.src = image
+    figure.append(still)
+  }
+  history.prepend(figure)
 }
 
 function addMedia(content, { file, start, end, attempt }) {

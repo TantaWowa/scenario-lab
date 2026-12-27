@@ -42,6 +42,7 @@ const reportAssets = {
   '/report-details.js': 'web/report-details.js',
   '/report-fields.js': 'web/report-fields.js',
   '/report-editor.js': 'web/report-editor.js',
+  '/report-replay.js': 'web/report-replay.js',
   '/report.css': 'web/report.css'
 }
 const runKey = /^[a-z0-9][a-z0-9-]{0,71}$/
@@ -99,11 +100,22 @@ async function body(req) {
   return JSON.parse(Buffer.concat(data).toString('utf8'))
 }
 
-export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver, runs, reportDefinition } = {}) {
-  const journey = definitions !== undefined || capabilities !== undefined || createDriver
+export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver, replayDriver, runs, reportDefinition } = {}) {
+  const journey = definitions !== undefined || (capabilities !== undefined && !runs) || createDriver
     ? journeyStudio({ folder, definitions, capabilities, createDriver })
     : null
-  const reports = journey || runs ? reportStudio(runs, reportDefinition) : null
+  if (replayDriver && !capabilities) throw Error('Reopening requires trusted project capabilities.')
+  const reports = journey || runs ? reportStudio(runs, reportDefinition, { folder, capabilities, replayDriver }) : null
+  let operating = false
+  async function operate(action) {
+    if (operating) throw Error('Wait for the current device operation to finish.')
+    operating = true
+    try {
+      return await action()
+    } finally {
+      operating = false
+    }
+  }
   const pages = journey ? { ...journeyAssets, ...reportAssets } : runs ? { ...reportAssets, '/': 'web/report.html' } : assets
   const app = verification(folder, adapter)
   return createServer(async (req, res) => {
@@ -133,6 +145,12 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
         if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
           return blocked()
         if (reports) {
+          if (replayDriver && ['/api/report/targets', '/api/report/reopen'].includes(path)) {
+            const data = await body(req)
+            const result = path === '/api/report/targets' ? await reports.replay('targets', data)
+              : await operate(() => reports.replay('reopen', data))
+            return send(200, result)
+          }
           const action = path.match(/^\/api\/report\/(open|preview|export)$/)
           if (action) {
             const result = reports.post(action[1], await body(req))
@@ -145,7 +163,9 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
         if (journey) {
           const action = path.match(/^\/api\/journey\/(preview|save|run|generate)$/)
           if (!action) return missing()
-          const result = await journey.post(action[1], await body(req))
+          const data = await body(req)
+          const submit = () => journey.post(action[1], data)
+          const result = await (action[1] === 'run' ? operate(submit) : submit())
           if (action[1] === 'run') reports.add(join(folder, result.id))
           return send(action[1] === 'run' ? 201 : 200, result)
         }

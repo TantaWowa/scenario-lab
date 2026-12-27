@@ -14,6 +14,7 @@ const stamp = (text) => '<span class="stamp">' + esc(text) + '</span>'
 const routeLabel = (key) => routes.find(([id]) => id === key)?.[1] ?? 'Default'
 const count = (n, unit) => number(n) + ' ' + unit + (n === 1 ? '' : 's')
 const dirty = () => saved !== JSON.stringify(definitions)
+const captureLabel = e => e.capture ? [e.capture.point + ' · ' + e.capture.timing] : []
 
 function choose(kind, id) {
   if (kind === 'scenario') scenario = id
@@ -196,7 +197,7 @@ function calendar() {
     <div class="timeline">${rows(visits, (e, i) => {
       const actor = plan.actors[e.actor]
       const person = actor.name ?? e.actor
-      const checks = [...keys(e.expect), ...e.captures]
+      const checks = [...keys(e.expect), ...e.captures, ...captureLabel(e)]
       return item('visit', i, '<time>' + e.at.slice(11, 16) + '</time>',
         person + ' · ' + e.action, [e.device, routeLabel(e.mode), ...checks].join(' · '),
         '<span class="pill ' + (e.required ? 'fixed">Required' : 'routine">Routine') + '</span>')
@@ -262,7 +263,7 @@ function authoring() {
     <fieldset><div class="row"><h3>Required steps</h3>${button('+ Add step', 'step', events.length)}</div>
       <div class="items">${rows(events, (event, n) =>
         item('step', n, stamp('Day ' + event.day + ' · ' + event.time), [event.id, event.actor, event.action].join(' · '),
-          [event.device, ...keys(event.expect ?? {}), ...(event.captures ?? [])].join(' · '))) ||
+          [event.device, ...keys(event.expect ?? {}), ...(event.captures ?? []), ...captureLabel(event)].join(' · '))) ||
           '<p>Add the first required step to preview this scenario.</p>'}</div></fieldset></section>`
 }
 

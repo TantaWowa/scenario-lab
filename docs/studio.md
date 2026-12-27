@@ -8,7 +8,7 @@ Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. Insta
 
 ```sh
 npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.6
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.7
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 lab=./node_modules/.bin/scenario-lab
@@ -58,6 +58,13 @@ node "$lab" --report reports/opening --report-definition layout.json --html > op
 - In **Personas**, create or duplicate a profile. Choose a goal, interests, devices and a default route. Add routines with UTC times and daily probabilities. **Generate** uses a seed to vary the selected profile’s interests and routine times and chances. Assign the new profile to a participant.
 - In **Scenarios**, add participants and required steps. Select an action, device, parameters, earlier prerequisites, comparisons and capture points. The project’s capabilities supply the choices. Use Tab to move, Space to toggle a checkbox, Enter to apply and Escape to cancel.
 - In **Campaigns**, schedule scenarios and give shared participants the same ID. Resolve validation errors before saving or running. Review the definitions diff and commit it with the regression. Keep generated reports and private data out of Git.
+
+## Revisit a recorded screen
+
+1. Edit a required step. Under **Screenshot**, choose a **Capture point** such as **paused · player**. Choose **Deferred** to record the destination without taking a picture, **Immediate** for a screenshot during the visit or **Disabled** to skip both. **None** removes the request. A state snapshot is a separate check.
+2. Save and run. Choose **Receipts → Build report → Capture points** or expand a timeline visit. Inspect the original source, virtual time and screen. With a [local replay driver](locations.md#connect-studio), Studio also shows permitted route values, observed playback state and compatible devices. The bundled in-memory fixture cannot operate a device.
+3. Select the original device or a second one. **Current state** recreates the destination against today's sandbox. **Original checkpoint** is available only when the driver can recover that visit's history. Choose **Reopen only** to verify the destination, or **Reopen and capture** to collect a reviewed image. Choose **Refresh** after reconnecting a device.
+4. A later attempt keeps its own time, target device, source visit and provenance. A failed attempt adds no screenshot. It cannot change the original outcome. **Export HTML** includes these supplemental records and reviewed pictures. The file opens offline with no device controls.
 
 ## Connect an application
 

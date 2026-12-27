@@ -32,7 +32,21 @@ function showReport(data, section = 0) {
     .map(([source, list]) => number(list.length) + ' ' + source + (list.length === 1 ? ' visit' : ' visits'))
   $('activity').textContent = joinText(counts.join(' / '), number(summary.retries) + (summary.retries === 1 ? ' retry' : ' retries'),
     number(summary.late) + ' late', number(summary.duplicates) + ' duplicates')
+  showLocations()
   showSection(section)
+}
+
+function showLocations() {
+  const rows = [...visits.values()].filter(row => row['capture.point'])
+  const panel = $('locations')
+  panel.hidden = !rows.length
+  if (!rows.length) return
+  const recorded = rows.filter(row => row['location.screen']).length
+  const later = snapshot.later ?? []
+  const photos = later.filter(record => record.image).length
+  panel.innerHTML = `<button class="outline">Capture points · ${number(rows.length)}</button>
+    <span>${number(recorded)} recorded · ${number(photos)} later screenshot${photos === 1 ? '' : 's'}</span>`
+  panel.querySelector('button').onclick = () => drill('Capture points', rows.map(row => ({ table: 'visits', row })))
 }
 
 $('totals').onclick = event => {
