@@ -28,11 +28,12 @@ node lab.mjs --project lantern --add-users 15 --days 120 --id film-club</code></
     <h2 id="studio">Install and edit locally</h2>
     <p>In an empty folder, install <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">Scenario Lab from npm</a> and copy the fictional project. Use a POSIX shell with Node.js 22.15 or later.</p>
     <pre><code>npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.2
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.4
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 SCENARIO_LAB_PORT=0 ./node_modules/.bin/scenario-lab --studio --definitions definitions.json --capabilities capabilities.json</code></pre>
     <p>Open the printed local URL. Choose a visit, edit its checks and save. Run the fixture to inspect the receipts. The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/studio.md">Studio walkthrough</a> also covers a clone, the CLI comparison and your own driver. Your files stay on your computer.</p>
+    <p>In <strong>Receipts</strong>, choose <strong>Build report</strong>. Add a section and group visits by device. Open a result to inspect its observations. Save the layout for another run or choose <strong>Export HTML</strong> to read the report offline.</p>
 
     <h2 id="modes">Choose what to run</h2>
     <dl>

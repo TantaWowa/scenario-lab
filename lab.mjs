@@ -11,7 +11,6 @@ const journeyOptions = ['definitions', 'capabilities', 'scenario', 'campaign', '
 const strings = [
   ...journeyOptions,
   'plan',
-  'report',
   'report-definition',
   'project',
   'id',
@@ -34,6 +33,8 @@ const { values } = parseArgs({
   options: {
     ...Object.fromEntries(strings.map((key) => [key, { type: 'string' }])),
     help: { type: 'boolean' },
+    report: { type: 'string', multiple: true },
+    html: { type: 'boolean' },
     studio: { type: 'boolean' },
     print: { type: 'boolean' },
     summary: { type: 'boolean' }
@@ -47,24 +48,37 @@ if (values.help) {
 scenario-lab --definitions file.json --capabilities file.json (--scenario ID | --campaign ID)
   [--print] [--seed 316] [--user all] [--model weighted|intent] [--start 2027-01-01] [--days 7]
   [--route server-only|client+server|hybrid] [--runners 1] [--reports reports] [--id run-name]
-scenario-lab --report RUN_FOLDER_OR_RECEIPT [--report-definition file.json] [--summary]
+scenario-lab --report RUN_FOLDER_OR_RECEIPT [--report-definition file.json] [--summary | --html]
+scenario-lab --studio --report RUN_FOLDER_OR_RECEIPT [--report OTHER_RUN] [--report-definition file.json]
 scenario-lab --studio [--definitions file.json --capabilities file.json --reports reports]
 scenario-lab --compare-runners 3
 scenario-lab --compare-decisions local-port
 scenario-lab --replay-decisions comparison.json`)
   process.exit()
 }
-if ('report' in values || 'report-definition' in values || values.summary) {
-  if (!values.report || Object.keys(values).some(key => !['report', 'report-definition', 'summary'].includes(key)))
+async function reportCommand({ report: paths, studio, summary, html, 'report-definition': definition, ...other }) {
+  if (!paths || Object.keys(other).length || (studio && (summary || html)))
     throw Error('Use --report with a saved run directory or receipt and optional --report-definition')
+  if (studio) {
+    const { startStudio } = await import('./studio.mjs')
+    return startStudio({ runs: paths, reportDefinition: definition })
+  }
+  if (paths.length !== 1 || (html && summary)) throw Error('Choose one --report and either --html or --summary.')
+  if (html) {
+    const { reportStudio } = await import('./lib/report-studio.mjs')
+    return process.stdout.write(reportStudio(paths, definition).post('export', { dataset: 0 }))
+  }
   const { loadJourneyReport } = await import('./lib/journey-report.mjs')
-  const definition = values['report-definition']
-  const report = await loadJourneyReport(values.report, definition && JSON.parse(await readFile(definition, 'utf8')))
-  if (values.summary) {
+  const report = await loadJourneyReport(paths[0], definition && JSON.parse(await readFile(definition, 'utf8')))
+  if (summary) {
     const views = Object.fromEntries(report.views.map(({ id, groups }) =>
       [id, groups.map(({ by, value, unit, passed, failed, missing }) => ({ by, value, unit, passed, failed, missing }))]))
     console.log(JSON.stringify({ summary: report.summary, views }, null, 2))
   } else console.log(JSON.stringify(report, null, 2))
+}
+
+if ('report' in values || 'report-definition' in values || values.summary || values.html) {
+  await reportCommand(values)
 } else if (values.studio) {
   for (const key of Object.keys(values))
     if (!['studio', 'definitions', 'capabilities', 'reports'].includes(key))

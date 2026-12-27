@@ -287,7 +287,8 @@ function receipts() {
       <span class="pill ${run.passed ? '' : 'bad'}">${run.passed ? 'Passed' : 'Failed'}</span></div>
     <p>${run.fixture ? 'Fictional fixture' : 'Project driver'} · ${run.coverage.observed} of ${run.coverage.planned} visits observed · ${passed} of ${run.checks.length} checks passed</p>
     <div class="links"><a class="outline" href="${folder}plan.json" download>Plan</a>
-      <a class="outline" href="${folder}run.json" download>Run receipts</a></div>
+      <a class="outline" href="${folder}run.json" download>Run receipts</a>
+      <a class="primary" href="/report#${id}" target="_blank" rel="noopener">Build report</a></div>
     ${rows(executed.events, event => {
       const list = checks[event.visitId]
       const failed = list.some(check => !check.passed)

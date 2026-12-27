@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenario Lab · Journey report</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/report.css">
+<script defer src="/controls.js"></script>
+<script defer src="/report-details.js"></script>
+<script defer src="/report.js"></script>
+<script defer src="/report-fields.js"></script>
+<script defer src="/report-editor.js"></script>
+</head>
+<body>
+<header><div class="row wrap">
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#1a302a"/><path d="M9 15q0-3 2.5-3l13 8Q9 28 9 25Z" fill="#c6f36d"/><path d="M21 12l12 8-12 8M16 12l12 8-12 8" stroke="#c6f36d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Scenario Lab <span class="pill" id="mode">Offline report</span></div>
+  <div class="row tools" id="tools"></div>
+</div></header>
+<main class="wrap">
+  <div id="message" role="alert" hidden></div>
+  <div class="row heading"><div><span class="overline" id="context"></span><h1>Journey report</h1></div><div id="dataset"></div></div>
+  <div id="totals" aria-label="Run totals"></div>
+  <div id="activity"></div>
+  <div class="report-grid">
+    <aside><h2 class="overline">Sections</h2><div id="sections"></div></aside>
+    <section aria-labelledby="section-name">
+      <div class="row section-head"><h2 id="section-name" tabindex="-1"></h2><div class="row" id="section-actions"></div></div>
+      <div id="views"></div>
+    </section>
+  </div>
+  <footer>Times in UTC · Select a result to inspect its records.</footer>
+</main>
+<dialog id="drill" aria-labelledby="drill-title">
+  <div class="row"><h2 id="drill-title"></h2><button class="outline" id="close-drill">Close</button></div>
+  <div id="records"></div>
+</dialog>
+</body></html>
