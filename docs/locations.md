@@ -78,3 +78,29 @@ const later = await reopenCapture({
 The driver’s `openLocation({ runId, visitId, actor, device, session, screen, params, state }, context)` uses normal routing and returns `true` once settled. The runner reads the target identity before opening and compares the new destination against the original observation before and after taking the screenshot. A successful later receipt identifies the target and source visit with `provenance: 'recreated'`.
 
 Request `restore: true` only when the project can restore that visit’s sandbox. Supply `restoreCheckpoint(identity, context)` and `verifyCheckpoint(identity, context)` returning `true` on confirmed success, plus `readTime()` for the service clock. Verification runs before and after capture. Both clocks must match the original virtual instant. Only this path can report `restored`. Missing history returns `checkpoint-unavailable` without falling back to recreation. Failed attempts have `unverified` provenance and no evidence. Keep the new receipt and media separate from the original outcome.
+
+Pass `capture: false` to confirm the reopened screen without collecting an image. A verified result has `location.status: 'reopened'`.
+
+## Connect Studio
+
+Add one trusted replay driver to the [local editor](studio.md#revisit-a-recorded-screen). For a saved journey, use the following entry point in the project that owns the device sessions.
+
+```js
+import { studio } from '@tantawowa/scenario-lab/studio'
+import { replayDriver } from './local-driver.mjs'
+
+const server = studio({
+  runs: ['reports/paused'],
+  capabilities: 'testing/capabilities.json',
+  folder: 'reports',
+  replayDriver
+})
+server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port))
+```
+
+For a new run, supply `definitions` and `createDriver` alongside these options. The report opens at `/report`. For immediate screenshots, `createDriver(plan, { folder })` receives a staging directory for that run. Use a unique relative name per image. Studio copies only accepted screenshots and removes the staging directory.
+
+- Implement `replayDriver.targets({ runId, visitId, actor, sourceDevice })` as a read-only lookup. Check access to this original visit, app, user, property and media in your own store. Return one entry per authorized logical device, for example `[{ device: 'phone', session: 'guest-phone', hasCheckpoint: false }]`. Omitted or duplicate devices are unavailable. To explain a failure, return `{ device, issue }` with `device-unavailable`, `session-expired` or `content-unavailable`. Studio checks the list again before opening and keeps target session values on the server.
+- Reuse the location hooks above. Each Studio `readLocation(identity, { sampleId })` must return the fresh `sampleId`, a stable nonempty string `instance` for the active app process, independently observed identity, `at`, `screen`, `params` and `state`. Bind the ID to a new read on the target. Never reuse a cached reading or copy the requested route as the observation. Provide `readTime()` for the sandbox clock. Verify the asset and active profile again when collecting the screenshot.
+- In `captureScreen(identity, { folder })`, write the reviewed image under this attempt's temporary directory and return e.g. `{ file: 'screen.png', redacted: true }`. The driver owns any private routing state, checkpoint material, device reservation and cleanup. Store those outside the output folder.
+- Studio saves supplemental attempts beneath `folder/.replays`, separated by run ID and the original plan and receipt contents. Reuse the same output folder and run when restarting Studio. Export from that report to include later images. A plain CLI report of the original files only includes evidence collected during the run. Keep the output folder local and review all media before sharing.

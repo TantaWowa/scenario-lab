@@ -164,6 +164,7 @@ function apply(draft, index) {
 }
 
 editor = {
+  location: replayControls,
   card(parent, key) {
     const button = document.createElement('button')
     button.textContent = 'Edit'

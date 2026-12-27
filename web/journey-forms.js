@@ -224,6 +224,26 @@ function expectations(form, rules, draft) {
   }).join('')
 }
 
+function captureFields(pick, row, action, draft) {
+  const points = Object.entries(action.points ?? {}).filter(([, screen]) =>
+    (capabilities.destinations[screen].devices ?? capabilities.devices).includes(row.device))
+  if (!points.some(([point]) => point === draft.point)) {
+    delete draft.point
+    delete row.capture
+  }
+  if (!points.length) return ''
+  return '<div class="span overline">Screenshot</div>' +
+    pick('Capture point', draft, 'point', [['', 'None'], ...points.map(([point, screen]) =>
+      [point, point + ' · ' + screen])], () => {
+      if (draft.point) row.capture = { point: draft.point, timing: row.capture?.timing ?? 'deferred' }
+      else delete row.capture
+    }) +
+    (row.capture ? pick('Capture timing', row.capture, 'timing', [
+      ['deferred', 'Deferred · record location'], ['immediate', 'Immediate · take screenshot'], ['disabled', 'Disabled']
+    ]) : '') +
+    (row.route === 'server-only' && row.capture ? '<p class="span">Server-only visits have no screen to capture.</p>' : '')
+}
+
 function editVisit({ scenarioId, personaId, index }) {
   const scenario = definitions.scenarios[scenarioId]
   const required = scenarioId !== undefined
@@ -231,7 +251,7 @@ function editVisit({ scenarioId, personaId, index }) {
   const row = structuredClone(visits[index] ?? (required
     ? { day: 1, actor: keys(scenario.actors)[0], time: '12:00' }
     : { time: '12:00', chance: 0.5 }))
-  const draft = { operators: {}, values: {}, tolerance: {} }
+  const draft = { operators: {}, values: {}, tolerance: {}, point: row.capture?.point }
   for (const [key, value] of Object.entries(row.expect ?? {})) {
     draft.operators[key] = typeof value !== 'object' ? 'equal' : 'not' in value ? 'not' : 'within'
     draft.values[key] = value.equals ?? value.not ?? value
@@ -240,6 +260,8 @@ function editVisit({ scenarioId, personaId, index }) {
   function reset() {
     row.params = {}
     delete row.captures
+    delete row.capture
+    delete draft.point
     draft.operators = {}
     draft.values = {}
     draft.tolerance = {}
@@ -277,13 +299,14 @@ function editVisit({ scenarioId, personaId, index }) {
     row.params ??= {}
     return main + input('Time · UTC', row, 'time', 'time') +
       pick('Action', row, 'action', opts(allowed), reset) +
-      pick('Device', row, 'device', opts(devices)) +
-      pick('Route', row, 'route', paths) +
+      pick('Device', row, 'device', opts(devices), () => {}) +
+      pick('Route', row, 'route', paths, () => {}) +
       Object.entries(action.parameters ?? {}).map(([key, rule]) =>
         scalarField(form, key, rule, row.params, rule.required)).join('') +
       (required ? checks('Requires earlier steps', row, 'dependsOn', visits.slice(0, index).map(v => v.id)) +
         '<div class="span overline">Checks and evidence</div>' +
-        expectations(form, action.observations, draft) + checks('Capture points', row, 'captures', action.captures ?? []) : '')
+        expectations(form, action.observations, draft) + checks('State snapshots', row, 'captures', action.captures ?? []) +
+        captureFields(pick, row, action, draft) : '')
   }
   const title = (visits[index] ? 'Edit ' : 'Add ') + (required ? 'required step' : 'routine')
   editDialog(title, fields, () => {

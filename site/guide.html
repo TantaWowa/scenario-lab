@@ -38,7 +38,7 @@ node lab.mjs --project lantern --add-users 15 --days 120 --id sync</code></pre>
     <p>For an exact sequence with assertions, use a <strong>journey</strong>. A journey schedules visits and checks the readings a driver returns. The bundled festival project uses an in-memory driver, so you can practice diagnosing a failed check without a device.</p>
     <p>Start in a new, empty directory outside the checkout. Install the <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">npm package</a> and copy its example files so edits stay in your project.</p>
     <pre><code>npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.6
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.7
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 lab=./node_modules/.bin/scenario-lab
@@ -162,6 +162,7 @@ await advanceDuration({
 })</code></pre>
     <p>Record the start separately. Replace the log with a player test hook and an independent position read. Include a short real-time control for decoding and buffering, which accelerated samples skip.</p>
     <p>For a screenshot, <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/locations.md">declare the destination and capture point</a>. An immediate capture verifies the visible item before and after collecting the image. A deferred request verifies the screen now and records its state. Later screenshots have separate receipts identifying a recreation or a verified checkpoint restore.</p>
+    <p>In local Studio, edit a required step and choose <strong>Capture point</strong> and <strong>Capture timing</strong>. Select <strong>Deferred</strong>, save and run. With a <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/locations.md#connect-studio">trusted replay driver</a>, open <strong>Build report → Capture points</strong>. Choose the original device or a compatible second device. Select <strong>Reopen only</strong> or <strong>Reopen and capture</strong>. The offline export shows each later image with its source visit, actual time, device and provenance. Device controls stay in Studio.</p>
 
     <h2 id="safety">Isolation checklist</h2>
     <ul>
