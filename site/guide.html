@@ -2,6 +2,7 @@
   <nav aria-label="On this page">
     <p class="label">On this page</p>
     <a href="#start">Quick start</a>
+    <a href="#studio">Local Studio</a>
     <a href="#modes">Modes</a>
     <a href="#project">Project</a>
     <a href="#web">Web</a>
@@ -24,6 +25,15 @@ node lab.mjs --project lantern --add-users 15 --days 120 --id film-club</code></
     <pre><code>npm start</code></pre>
     <p>Open <code>http://127.0.0.1:5191</code> to edit a goal, add people or schedule a visit. If the port is busy, set <code>SCENARIO_LAB_PORT</code> and use the printed URL. Stop the local editor with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
 
+    <h2 id="studio">Install and edit locally</h2>
+    <p>In an empty folder, install <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">Scenario Lab from npm</a> and copy the fictional project. Use a POSIX shell with Node.js 22.15 or later.</p>
+    <pre><code>npm init -y
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.2
+examples=node_modules/@tantawowa/scenario-lab/examples
+cp "$examples/definitions.json" "$examples/capabilities.json" .
+SCENARIO_LAB_PORT=0 ./node_modules/.bin/scenario-lab --studio --definitions definitions.json --capabilities capabilities.json</code></pre>
+    <p>Open the printed local URL. Choose a visit, edit its checks and save. Run the fixture to inspect the receipts. The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/studio.md">Studio walkthrough</a> also covers a clone, the CLI comparison and your own driver. Your files stay on your computer.</p>
+
     <h2 id="modes">Choose what to run</h2>
     <dl>
       <dt>Simulated</dt><dd>Predict actions, state changes and captures from a seeded plan. The <a href="index.html#demo">film club</a> uses this mode. Nothing touches an app.</dd>
@@ -33,7 +43,7 @@ node lab.mjs --project lantern --add-users 15 --days 120 --id film-club</code></
     </dl>
 
     <h2 id="project">Your first project</h2>
-    <p>Pin a reviewed commit of Scenario Lab as a development dependency. Copy the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/workshop.mjs">workshop example</a> into your test directory. Give one person a goal and one action with a measurable result.</p>
+    <p>Pin a reviewed release of Scenario Lab as a development dependency. Copy the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/workshop.mjs">workshop example</a> into your test directory. Give one person a goal and one action with a measurable result.</p>
     <p>Save this file beside your <code>workshop.mjs</code> and run it with Node. It builds a script without starting a service.</p>
     <pre><code>import { registerProject, template, study, scenarioFor }
   from '@tantawowa/scenario-lab'

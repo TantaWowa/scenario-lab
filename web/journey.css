@@ -1,0 +1,330 @@
+h2, h3, p, .check, code, summary, legend, label {
+  overflow-wrap: anywhere;
+}
+.selector {
+  min-width: 0;
+}
+#selection {
+  width: auto;
+  max-width: 100%;
+  margin: 0 0 0 -5px;
+  background: none;
+  border: 0;
+  font-size: clamp(25px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  padding: 2px 4px;
+  text-overflow: ellipsis;
+}
+#status {
+  font-size: 13px;
+  color: var(--sub);
+}
+#stats {
+  flex: none;
+  gap: 24px;
+  font-size: 14px;
+  color: var(--sub);
+}
+#stats b {
+  font-size: 18px;
+  color: var(--ink);
+}
+nav button:last-child {
+  margin-left: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 590;
+}
+nav.row {
+  gap: 24px;
+}
+button:disabled {
+  cursor: default;
+}
+.strip {
+  display: flex;
+  gap: 6px;
+  margin: 20px 0 24px;
+}
+.strip button {
+  flex: 1;
+  flex-direction: column;
+  background: var(--bg);
+  padding: 12px 2px;
+  min-width: 0;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.strip strong {
+  font-size: 19px;
+  color: var(--ink);
+  letter-spacing: -0.035em;
+}
+.strip small {
+  font-size: 12px;
+  font-weight: 480;
+}
+.strip [aria-pressed=true] {
+  background: var(--ink);
+  color: #deece6;
+}
+.strip [aria-pressed=true] strong {
+  color: var(--lime);
+}
+.strip button:hover {
+  box-shadow: inset 0 0 0 2px #739583;
+}
+.strip .next, .strip .prev {
+  flex: 0 0 28px;
+  font-size: 24px;
+}
+.timeline {
+  margin-top: 12px;
+}
+.timeline .item {
+  padding: 18px 4px;
+}
+.timeline time {
+  font-weight: 590;
+  color: var(--sub);
+}
+.timeline .item-text strong {
+  font-size: 16px;
+}
+.timeline .sub {
+  margin-top: 2px;
+}
+.routine {
+  background: #fff0dc;
+  color: #89511e;
+}
+.calendar-actions {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 16px;
+}
+details {
+  margin: 16px 0 0;
+}
+summary {
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+code {
+  display: block;
+  font-size: 13px;
+  margin-top: 8px;
+}
+#settings + p {
+  margin-top: 14px;
+}
+#compare, .receipt {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+}
+#compare details {
+  margin: 0;
+}
+#profile .links, .panel > .links {
+  margin: 16px 0;
+}
+#profile fieldset .row {
+  justify-content: space-between;
+}
+#list {
+  position: relative;
+}
+.author {
+  flex-wrap: wrap;
+}
+.receipt .pill {
+  display: inline-flex;
+  margin: 0 6px;
+}
+.check {
+  margin-top: 10px;
+  font-size: 14px;
+}
+.check .link {
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#editor {
+  width: min(620px, 94%);
+}
+#cancel {
+  margin-left: auto;
+}
+#fields .choices {
+  padding: 4px 0 0;
+  border: 0;
+  margin: 0;
+}
+.choices legend {
+  font-size: 13px;
+  font-weight: 590;
+}
+.choices label {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px;
+  margin: 3px 6px 0 0;
+}
+.choices label:has(:checked) {
+  border-color: #739583;
+  background: #e2f3e8;
+}
+.choices input {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--green);
+}
+@media (max-width: 750px) {
+  .title {
+    display: grid;
+    gap: 10px;
+  }
+  #stats {
+    justify-content: start;
+    font-size: 13px;
+    gap: 16px;
+  }
+  #stats b {
+    font-size: inherit;
+  }
+  #status {
+    position: absolute;
+    right: 4%;
+    top: 23px;
+    max-width: 32%;
+    text-align: right;
+  }
+  .tools {
+    width: 100%;
+  }
+  #run {
+    margin-left: auto;
+  }
+  nav.row {
+    gap: 14px;
+  }
+}
+@media (max-width: 550px) {
+  .title {
+    margin: 18px 0 8px;
+  }
+  nav.row {
+    flex-wrap: wrap;
+    gap: 0 14px;
+    margin-bottom: 14px;
+  }
+  nav button, nav button:last-child {
+    padding: 9px 0;
+    font-size: 13px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  .strip {
+    gap: 4px;
+    margin: 15px 0;
+  }
+  .strip strong {
+    font-size: 15px;
+  }
+  .strip small, .strip button {
+    font-size: 11px;
+  }
+  .strip .next, .strip .prev {
+    flex-basis: 16px;
+  }
+  .day-title h3, .timeline .item-text strong {
+    font-size: 14px;
+  }
+  .sub, .timeline .sub, .timeline time {
+    font-size: 12px;
+  }
+  .timeline .item {
+    gap: 7px;
+    padding: 14px 0;
+    align-items: start;
+  }
+  .timeline .pill {
+    font-size: 10px;
+    padding: 4px 6px;
+  }
+  .timeline .bot {
+    width: 28px;
+    height: 32px;
+  }
+  .calendar-actions {
+    flex-wrap: wrap;
+  }
+  .calendar-actions .outline {
+    padding: 8px;
+    font-size: 13px;
+  }
+  #settings, #fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #settings input, #fields input, #fields select, #settings select {
+    font-size: 14px;
+    padding: 10px 6px;
+  }
+  #editor {
+    max-height: 96dvh;
+    padding: 12px 16px;
+  }
+  #fields {
+    margin-top: 12px;
+    gap: 8px 10px;
+  }
+  #fields label {
+    gap: 3px;
+  }
+  #fields :is(input, select) {
+    padding: 8px 6px;
+  }
+  #editor .actions {
+    margin-top: 12px;
+  }
+  #issue:empty {
+    display: none;
+  }
+  .actions button {
+    padding: 10px 7px;
+  }
+}
+.jump, .jump label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.jump {
+  margin: -8px 0 18px;
+  flex-wrap: wrap;
+}
+.jump input {
+  padding: 7px 6px;
+  width: 75px;
+}
+@media (max-width: 400px) {
+  .strip:has(.prev, .next) button {
+    font-size: 10px;
+  }
+  .strip:has(.prev, .next) strong {
+    font-size: 13px;
+  }
+  .strip:has(.prev, .next) small {
+    font-size: 10px;
+  }
+}

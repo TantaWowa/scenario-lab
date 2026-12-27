@@ -44,16 +44,18 @@ if (values.help) {
 scenario-lab --definitions file.json --capabilities file.json (--scenario ID | --campaign ID)
   [--print] [--seed 316] [--user all] [--model weighted|intent] [--start 2027-01-01] [--days 7]
   [--route server-only|client+server|hybrid] [--runners 1] [--reports reports] [--id run-name]
-scenario-lab --studio
+scenario-lab --studio [--definitions file.json --capabilities file.json --reports reports]
 scenario-lab --compare-runners 3
 scenario-lab --compare-decisions local-port
 scenario-lab --replay-decisions comparison.json`)
   process.exit()
 }
 if (values.studio) {
-  if (Object.keys(values).length !== 1) throw Error('Use --studio on its own')
+  for (const key of Object.keys(values))
+    if (!['studio', 'definitions', 'capabilities', 'reports'].includes(key))
+      throw Error('--' + key + ' cannot be used with --studio')
   const { startStudio } = await import('./studio.mjs')
-  await startStudio()
+  await startStudio({ definitions: values.definitions, capabilities: values.capabilities, folder: values.reports })
 } else if ('compare-runners' in values || 'compare-decisions' in values || 'replay-decisions' in values) {
   if (!standalone || Object.keys(values).length !== 1) throw Error('Use the standalone fictional sample only')
   let report

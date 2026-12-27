@@ -736,3 +736,16 @@ dialog::backdrop {
   background: none;
   text-decoration: underline;
 }
+.project-help {
+  margin-top: 20px;
+  font-size: 14px;
+}
+.project-help summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.project-help code {
+  display: block;
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
