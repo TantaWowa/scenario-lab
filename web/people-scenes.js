@@ -112,14 +112,14 @@ function attachVideo(v,autoplay=true){
 }
 function illustration(v,cinema){
  const p=crew.get(v.actor)
- const stamp=v.action==='play'&&v.format!=='live'?(failed(v)?v.first:v.screenStop??v.after):null
+ const stamp=v.action==='play'&&v.format!=='live'?(missedStart(v)?v.first:v.screenStop??v.after):null
  const badge=failed(v)?'warn':v.action==='play'?mark(v):v.thread?'social':mark(v)
  const sidekick=v.viewer&&crew.get(v.viewer)!==p?crew.get(v.viewer):v.sender&&crew.get(v.sender)!==p?crew.get(v.sender):null
  const subject=sidekick?`${nod(p,true)}${icon('social')}${nod(sidekick,true)}`:nod(p,true)
  return `<div class="stage drawing ${failed(v)?'warning':''}">
   <div class="stageTitle">${icon(badge)}${x(device(v).label)} · ${x(src(v))}</div>
   <div class="art"><div class="ripple"></div><div class="duet">${subject}</div>
-    ${Number.isFinite(stamp)?`<strong>${shortTime(stamp)}</strong><div>${failed(v)?'First position':v.source==='device'?'On the device':'Saved online'}</div>`:`<strong class="words">${x(phrase(v))}</strong>`}</div>
+    ${Number.isFinite(stamp)?`<strong>${shortTime(stamp)}</strong><div>${missedStart(v)?'First position':v.source==='device'?'On the device':'Saved online'}</div>`:`<strong class="words">${x(phrase(v))}</strong>`}</div>
   <div class="sceneKey">${cinema?'Illustration from the activity log':'Activity log'} · ${v.source==='server'?'No app opened':'No capture saved'}</div>
  </div>`
 }
@@ -130,12 +130,12 @@ function factCards(v){
   if(!r)return ''
   return `<div class="outcomes">${[r.observed&&'Seen in app',r.sent&&'Sent',r.stored&&'Stored',r.read&&'Read',r.resolved&&'Resolved',!r.tried&&!r.stored&&r.matched&&'Expected outcome'].filter(Boolean).map(chip).join('')}</div>`
  }
- const values=failed(v)?[['Requested',v.from],['First start',v.first],['Retry',v.playing]]:
+ const values=missedStart(v)?[['Requested',v.from],['First start',v.first],['Retry',v.retries?v.playing:null]]:
  v.format==='live'?[['First sample',v.first],['Last sample',v.screenStop]]:
  Number.isFinite(v.resumed)?[['Resumed',v.resumed],[v.from<v.resumed?'Rewound to':'Started at',v.from],['Saved',v.after]]:
  v.pending?[['On server',v.after],['On device',v.screenStop],['Waiting',v.pending+' updates']]:
  v.source==='device'?[['Opened',v.first],['Played to',v.screenStop],['Saved',v.after]]:[['Before',v.before],['Saved',v.after]]
- return `<div class="figures ${failed(v)?'warn':''}">${values.filter(([,n])=>n!=null).map(([k,n])=>`<div><small>${k}</small><b>${typeof n==='number'?shortTime(n):x(n)}</b></div>`).join('')}</div>`
+ return `<div class="figures ${missedStart(v)?'warn':''}">${values.filter(([,n])=>n!=null).map(([k,n])=>`<div><small>${k}</small><b>${typeof n==='number'?shortTime(n):x(n)}</b></div>`).join('')}</div>`
 }
 function playStory(i=0,active=true,fromList=false){
  stop()
@@ -155,7 +155,7 @@ function playStory(i=0,active=true,fromList=false){
      <p>${x(step[2])}</p>
      <div class="program">${icon(mark(v))}${x(title(v))}</div>
      ${factCards(v)}
-     <div class="source">${x(src(v))} · ${x(device(v).label)}${failed(v)?' · Missed start':''}</div>
+     <div class="source">${x(src(v))} · ${x(device(v).label)}${failed(v)?' · '+failureLabel(v):''}</div>
      <button data-visit="${x(v.visitId)}" class="detailLink">Explore action #${x(v.visitId)}${icon('arrow')}</button>
     </div></div>
   <div class="stepper"><button id="scenePrev" ${i?'':'disabled'}>${icon('back')}Previous</button>

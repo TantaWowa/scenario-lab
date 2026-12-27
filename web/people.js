@@ -6,7 +6,8 @@ const html=(id,value)=>el(id).innerHTML=value
 const x=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const fmt=n=>n.toLocaleString('en-US')
 const dayMs=86400000
-const midnight=s=>Date.parse(s.slice(0,10)+'T00:00:00Z')
+const utc=s=>new Date(s).toISOString()
+const midnight=s=>Math.floor(Date.parse(s)/dayMs)*dayMs
 const start=Math.min(...visits.map(v=>midnight(v.at)))
 const date=(d,opts={month:'short',day:'numeric'})=>new Date(start+(d-1)*dayMs).toLocaleDateString('en-US',{timeZone:'UTC',...opts})
 const range=(lo,hi)=>Array.from({length:hi-lo+1},(_,i)=>i+lo)
@@ -19,11 +20,15 @@ const events=mapBy(visits,'visitId')
 const patterns=groupBy(visits,v=>v.actor)
 const attached=v=>v.evidence?.some(a=>media[a.file])
 const failed=v=>v.status==='failed'
+const missedStart=v=>failed(v)&&v.action==='play'&&Number.isFinite(v.from)&&Number.isFinite(v.first)&&
+ v.checks.some(check=>check.kind==='comparison'&&check.name===(L.openingCheck??'opening')&&check.passed===false&&
+  !check.missing&&check.expected===v.from&&check.actual===v.first)
+const failureLabel=v=>missedStart(v)?'Missed start':'Failed action'
 function device(v){
  const info=L.devices?.[v.device]
  const guess=/^(?:web|browser|desktop)$/i.test(v.device)?'web':'other'
  const glyph=info?.icon==='browser'?'web':info?.icon
- return {icon:['tv','phone','web','admin','other'].includes(glyph)?glyph:guess,label:info?.label||v.device}
+ return {icon:['tv','phone','web','admin','other'].includes(glyph)?glyph:guess,label:info?.label||(guess==='web'?'Web':v.device)}
 }
 const devices=p=>p.devices.map(id=>device({device:id}))
 const sourceLabel=p=>L.terms?.route?.[p.route]||p.route||(p.role==='editor'?'Server only':'')
@@ -35,10 +40,10 @@ const lateEvents=(data.log||[]).filter(v=>v.late)
 const playback=groupBy(data.log||[],v=>v.visitId)
 const receipts=groupBy(data.responses||[],v=>v.visitId)
 const mark=v=>v.role==='editor'?'admin':device(v).icon
-const title=v=>v.programme||items.get(v.item)?.title||L.actions?.[v.action]||v.action
+const title=v=>v.programme||items.get(v.item)?.title||(failed(v)||!v.attempted?v.action:L.actions?.[v.action]||v.action)
 const src=v=>v.source==='server'?'Server only':v.source==='device'?'App + server':v.source==='fixture'?'Fixture':'Unobserved'
 const shortTime=seconds=>Number.isFinite(seconds)?Math.floor(Math.round(seconds)/60)+':'+String(Math.round(seconds)%60).padStart(2,'0'):'—'
-const clock=v=>v.at.slice(11,16)
+const clock=v=>utc(v.at).slice(11,16)
 const time=v=>date(v.day)+' · '+clock(v)
 const firstName=p=>p.name.split(' ')[0]
 const who=id=>firstName(crew.get(id)||{name:id})
@@ -70,13 +75,12 @@ for(const [index,p] of people.entries()){
  p.index=index;p.color=colors[index%colors.length]
  p.visits=patterns[p.id]||[]
  p.days=groupBy(p.visits,v=>v.day)
- p.issues=p.visits.filter(failed).length
 }
 const stories=(L.stories||[]).filter(s=>s.steps.length&&s.steps.every(([id])=>events.has(id)))
 let selected=events.get(L.first)||visits[0], day=selected.day, current=crew.get(selected.actor)
 let story=stories.find(s=>s.steps.some(([id])=>id===selected.visitId))
 let speed=1, timer=0, mode='rest', filter='all', panel=story?'story':'person'
-const legends={phone:'Phone',tv:'TV',web:'Web',other:'Other',mix:'Multi',admin:'Editor',fault:'Missed start'}
+const legends={phone:'Phone',tv:'TV',web:'Web',other:'Other',mix:'Multi',admin:'Editor',fault:visits.some(v=>failed(v)&&!missedStart(v))?'Failed':'Missed start'}
 const marksSeen=new Set(visits.map(mark))
 const mediaWidth=matchMedia('(max-width: 900px)')
 function classify(rows){
@@ -85,8 +89,10 @@ function classify(rows){
  return new Set(rows.map(v=>v.device)).size>1?'mix':mark(rows[0])
 }
 function phrase(v) {
+ if(failed(v))return failureLabel(v)
+ if(!v.attempted)return 'Planned only'
+ if(!v.completed)return 'Incomplete action'
  if(v.action==='play'){
-   if(failed(v))return 'Unexpected start'
    if(v.reconnect)return 'Reconnected'
    if(v.offline)return 'Watched offline'
    if(v.format==='live')return 'Joined a live show'
@@ -182,7 +188,7 @@ function momentCard(v){
  const picture=v.evidence?.find(a=>media[a.file]?.startsWith('data:image/'))
  const clip=v.evidence?.find(a=>media[a.file]?.startsWith('data:video/'))
  let description=v.programme||items.get(v.item)?.title||phrase(v)
- const result=failed(v)?'First '+shortTime(v.first)+' · Expected '+shortTime(v.from):Number.isFinite(v.resumed)?'Resumed at '+shortTime(v.resumed)+' · Played to '+shortTime(v.screenStop):v.pending?v.pending+' uploads queued · '+shortTime(v.after)+' online':v.action==='play'&&v.format!=='live'?'Saved at '+shortTime(v.after):src(v)
+ const result=missedStart(v)?'First '+shortTime(v.first)+' · Expected '+shortTime(v.from):failed(v)||!v.completed?phrase(v):Number.isFinite(v.resumed)?'Resumed at '+shortTime(v.resumed)+' · Played to '+shortTime(v.screenStop):v.pending?v.pending+' uploads queued · '+shortTime(v.after)+' online':v.action==='play'&&v.format!=='live'?'Saved at '+shortTime(v.after):src(v)
  return `<button class="moment" data-visit="${x(v.visitId)}">
   ${picture?`<img alt="" src="${media[picture.file]}">`:`<span class="round">${icon(mark(v))}</span>`}
   <span class="copy"><small>${clip?'Watch clip':picture?'View screen':'See action'} · #${x(v.visitId)}</small>
