@@ -38,6 +38,18 @@ await clock.advanceTo('2027-03-01T09:00:00.000Z')
 
 Each participant implements `advanceTo(iso)`. For clocks that keep ticking, measure skew and enforce a bound in the adapter. Compare the app’s event time and actual database timestamp as well. Log receipt time separately. Quiesce old work before switching identity. Keep shared time still until every active participant acknowledges. If two durations overlap, schedule each sample in timestamp order or serialize the visits.
 
+Use `verifyClock` at the start, at each progress sample and at completion. Supply actual readings for the same event, including an independent read of the saved row. Use zoned times with millisecond precision.
+
+```js
+const receipt = verifyClock({
+  at: expectedAt,
+  readings: { reported: event.at, received: service.receivedAt, stored: row.createdAt },
+  toleranceMs: 10
+})
+```
+
+The receipt contains `at`, a copy of `readings` and `maxDriftMs`, the difference between the earliest and latest instant including the scheduled time. Keep the largest value across the run. The default tolerance is zero. Missing or invalid timestamps and excessive drift throw. Only include clocks the adapter actually observes. A driver cannot verify a clock by echoing its scheduled time.
+
 A Node child can opt into `preload` from `lib/child.mjs` via `fork(entry, [], {execArgv:['--require',preload], env:{...localEnvironment, NODE_ENV:'test', SCENARIO_CLOCK:'isolated-child'}})`. Use `moveChild(child,offsetMs)` with forward offsets. It changes the child's JavaScript date, which continues ticking. It leaves OS clocks, native timers, browser contexts, external authentication and database functions alone. Use a process-local injected clock or isolated database for each remaining dependency. The driver must reject unexpected environments and network destinations, especially external identity, mail, billing and analytics services.
 
 ## Reuse a device
@@ -58,7 +70,7 @@ For Playwright, `browserSessions(browser,{origin,capacity:1})` uses one browser 
 
 ```js
 await advanceDuration({
-  at: startedAt, seconds: 5400, first: 40, interval: 30, maxSamples: 3,
+  at: startedAt, seconds: 5400, first: 40, interval: 30, thresholds: [60, 120, 4860], maxSamples: 5,
   clock,
   async sample({at, elapsed, final}) {
     await player.advanceTestSample({at, position: start + elapsed, paused: final})
@@ -67,7 +79,11 @@ await advanceDuration({
 })
 ```
 
-The first sample crosses the regular progress threshold, the last lands exactly on the end. Omit `maxSamples` for a dense cadence. For a quiz, workout or reading interval, send the same samples to the app’s timer. `samples` models playback, pauses, backgrounding, stalls and seeks. Accelerated samples cannot prove decoding, buffering, ad delivery or real-time heartbeat behavior over the entire duration. Decode a short real segment and test a separate real-time control.
+Set `thresholds` to required elapsed seconds in the activity, up to the exact duration. The runner sorts and deduplicates them, preserves the first regular sample and always delivers completion once. A limit of one selects completion alone. If the limit cannot fit the required points, the run fails before advancing. Omit `maxSamples` for regular intervals plus any extra thresholds. Record the start separately.
+
+Run [the clock example](../examples/clock.mjs) with `node examples/clock.mjs`. It compares a synthetic 90-minute activity at 30-second intervals (180 samples) with five samples. Both runs check a short-lived token at expiry, leap-day rollover, 90% progress and completion using an isolated in-memory SQLite database. The output includes actual wall time, maximum drift and matching checkpoints. A third run deliberately freezes the database timestamp and must fail on the first progress write. SQLite uses an injected function here. Built-in database clocks, external identity providers and the host clock stay on real time.
+
+For a quiz, workout or reading interval, send the same samples to the app’s timer. `samples` models playback, pauses, backgrounding, stalls and seeks. Accelerated samples cannot prove decoding, buffering, ad delivery or real-time heartbeat behavior over the entire duration. Decode a short real segment and test a separate real-time control.
 
 Use `captures({first:true,days:[30,90],every:20,actions:['finish']})` as a predicate on `{index,day,action,firstVisit,failed}`. Indices and days start at one. Failures always qualify. Suppress credential screens even on failures. Use dense evidence for short controls and sparse evidence for long runs.
 
