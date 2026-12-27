@@ -83,7 +83,9 @@ cmp preview.json reports/opening/plan.json</code></pre>
     <p>Read a saved journey without rerunning the driver. Keep <code>plan.json</code> beside <code>run.json</code>. Use the folder from the previous step.</p>
     <pre><code>"$lab" --report reports/opening --summary
 "$lab" --report reports/opening --html > opening.html
+"$lab" --report reports/opening --html --people "$examples/highlights.json" > people.html
 "$lab" --studio --report reports/opening</code></pre>
+    <p><a href="people.html">Follow Jo through opening weekend</a> or open <code>people.html</code> locally. Select <strong>Play this story</strong>. Max publishes a film and Jo watches on TV, then returns on a phone. These visits come from the fictional festival fixture. <strong>Multi</strong> means a person used several devices that day. <strong>Web</strong> appears in runs with browser visits.</p>
     <p>In Studio, select a visit to inspect its readings. For a run with failures, open <strong>Failed</strong> to compare the first reading with the expected value. Follow the visit ID to the original step. For delayed writes, compare when the event occurred (<code>occurredAt</code>), when it arrived (<code>receivedAt</code>) and when the driver sampled the state (<code>at</code>).</p>
     <p>From an editor run, choose <strong>Receipts → Build report</strong>. Add a section, group visits by device or compare consecutive visits for the same user and item. Save the layout as JSON and reuse it with <code>--report-definition</code>. To switch between saved runs, repeat <code>--report</code> with <code>--studio</code>.</p>
     <p><strong>Export HTML</strong> includes the selected run's data and reviewed media, including records hidden by filters. Review the complete file before sharing. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/reports.md">report reference</a> for filters, units, transitions, retries and custom metrics.</p>

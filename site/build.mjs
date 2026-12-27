@@ -1,7 +1,12 @@
-import { copyFile, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { generatePeople, renderEvidence, renderReplay, study, summarize, template } from '../index.mjs'
+import {
+  generatePeople, planJourney, renderEvidence, renderReplay, runJourney, saveJourney, study, summarize, template
+} from '../index.mjs'
+import { festivalDriver } from '../examples/festival.mjs'
+import { peopleReplay } from '../lib/people-replay.mjs'
 import { printable } from '../lib/print.mjs'
 import '../examples/register.mjs'
 import { checkProgress } from '../examples/progress.mjs'
@@ -35,6 +40,19 @@ function evidence({ steps, coverage }) {
 
 const asset = (name) => new URL(name, import.meta.url)
 const source = (name) => readFile(asset(name), 'utf8')
+
+async function openingWeekend() {
+  const fixture = async name => JSON.parse(await source('../examples/' + name + '.json'))
+  const plan = planJourney(await fixture('definitions'), await fixture('capabilities'), { campaign: 'festival' })
+  const run = await runJourney(plan, festivalDriver())
+  const dir = await mkdtemp(join(await realpath(tmpdir()), 'festival-'))
+  try {
+    await saveJourney(dir, 'opening', plan, run)
+    return peopleReplay(join(dir, 'opening'), await fixture('highlights'))
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
+}
 
 export async function buildSite(folder) {
   const plan = template('lantern')
@@ -84,6 +102,7 @@ export async function buildSite(folder) {
     'cli.html': wrap('CLI reference · Scenario Lab',
       'Commands, flags, defaults, output files and exit codes for Scenario Lab simulations, journeys and reports.', await source('cli.html')),
     'replay.html': await renderReplay(run),
+    'people.html': await openingWeekend(),
     'summary.html': printable(summary, run),
     'evidence.html': evidence(progress)
   }

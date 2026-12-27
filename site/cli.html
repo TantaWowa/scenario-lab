@@ -73,11 +73,14 @@ SCENARIO_LAB_PORT=0 node lab.mjs --studio --report reports/opening</code></pre>
     <pre><code>node lab.mjs --report reports/opening/run.json
 node lab.mjs --report reports/opening --summary
 node lab.mjs --report reports/opening \
-  --report-definition examples/report.json --html > opening.html</code></pre>
+  --report-definition examples/report.json --html > opening.html
+node lab.mjs --report reports/opening \
+  --html --people examples/highlights.json > people.html</code></pre>
     <p><code>--report</code> accepts a run folder or receipt file. Both require the adjacent <code>plan.json</code>. By default the command writes the complete report as JSON. Choose one output format for one run.</p>
     <dl>
       <dt><code>--summary</code></dt><dd>Print visit counts and grouped results in JSON. A missing measurement is distinct from a measured zero.</dd>
       <dt><code>--html</code></dt><dd>Write standalone HTML to standard output. Inspect the complete export, including media and records outside the active filters, before sharing.</dd>
+      <dt><code>--people FILE</code></dt><dd>With <code>--html</code>, replay a journey by person and day. A <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/highlights.json">highlights file</a> names devices and connects visit IDs into stories. <a href="people.html">Try the festival replay</a>.</dd>
       <dt><code>--report-definition FILE</code></dt><dd>Apply a saved layout, views or field mappings. Start with the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/report.json">sample layout</a> and the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/reports.md">report schema</a>. This option also works in report Studio.</dd>
     </dl>
 
