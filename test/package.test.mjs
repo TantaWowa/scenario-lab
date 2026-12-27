@@ -98,6 +98,11 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   for (const file of ['definitions.json', 'capabilities.json'])
     await copyFile(join(installed, 'examples', file), join(cwd, file))
   const project = ['--definitions', 'definitions.json', '--capabilities', 'capabilities.json']
+  run(bin, ...project, '--campaign', 'festival', '--id', 'festival')
+  const metrics = join(installed, 'examples/report.json')
+  const report = JSON.parse(run(bin, '--report', 'reports/festival', '--report-definition', metrics, '--summary'))
+  assert.equal(report.views.visits[0].value, report.summary.planned)
+  assert.ok(report.summary.passed > 0)
   await editor(project, async origin => {
     const { definitions, revision } = await (await fetch(origin + '/api/journey')).json()
     const response = await fetch(origin + '/api/journey/preview', {

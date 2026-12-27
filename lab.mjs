@@ -11,6 +11,8 @@ const journeyOptions = ['definitions', 'capabilities', 'scenario', 'campaign', '
 const strings = [
   ...journeyOptions,
   'plan',
+  'report',
+  'report-definition',
   'project',
   'id',
   'seed',
@@ -33,7 +35,8 @@ const { values } = parseArgs({
     ...Object.fromEntries(strings.map((key) => [key, { type: 'string' }])),
     help: { type: 'boolean' },
     studio: { type: 'boolean' },
-    print: { type: 'boolean' }
+    print: { type: 'boolean' },
+    summary: { type: 'boolean' }
   }
 })
 if (values.help) {
@@ -44,13 +47,25 @@ if (values.help) {
 scenario-lab --definitions file.json --capabilities file.json (--scenario ID | --campaign ID)
   [--print] [--seed 316] [--user all] [--model weighted|intent] [--start 2027-01-01] [--days 7]
   [--route server-only|client+server|hybrid] [--runners 1] [--reports reports] [--id run-name]
+scenario-lab --report RUN_FOLDER_OR_RECEIPT [--report-definition file.json] [--summary]
 scenario-lab --studio [--definitions file.json --capabilities file.json --reports reports]
 scenario-lab --compare-runners 3
 scenario-lab --compare-decisions local-port
 scenario-lab --replay-decisions comparison.json`)
   process.exit()
 }
-if (values.studio) {
+if ('report' in values || 'report-definition' in values || values.summary) {
+  if (!values.report || Object.keys(values).some(key => !['report', 'report-definition', 'summary'].includes(key)))
+    throw Error('Use --report with a saved run directory or receipt and optional --report-definition')
+  const { loadJourneyReport } = await import('./lib/journey-report.mjs')
+  const definition = values['report-definition']
+  const report = await loadJourneyReport(values.report, definition && JSON.parse(await readFile(definition, 'utf8')))
+  if (values.summary) {
+    const views = Object.fromEntries(report.views.map(({ id, groups }) =>
+      [id, groups.map(({ by, value, unit, passed, failed, missing }) => ({ by, value, unit, passed, failed, missing }))]))
+    console.log(JSON.stringify({ summary: report.summary, views }, null, 2))
+  } else console.log(JSON.stringify(report, null, 2))
+} else if (values.studio) {
   for (const key of Object.keys(values))
     if (!['studio', 'definitions', 'capabilities', 'reports'].includes(key))
       throw Error('--' + key + ' cannot be used with --studio')

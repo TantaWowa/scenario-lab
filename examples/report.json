@@ -1,0 +1,29 @@
+{
+  "views": [
+    { "id": "visits", "kind": "count" },
+    { "id": "daily", "kind": "trend", "period": "day" },
+    { "id": "results", "kind": "breakdown", "groupBy": ["source", "status"] },
+    {
+      "id": "maxPosition",
+      "kind": "total",
+      "aggregate": "max",
+      "measure": "observed.position",
+      "filters": [{ "field": "action", "op": "eq", "value": "play" }]
+    },
+    {
+      "id": "position",
+      "kind": "comparison",
+      "expected": "expected.position",
+      "actual": "observed.position",
+      "tolerance": 1,
+      "filters": [{ "field": "action", "op": "eq", "value": "play" }]
+    },
+    {
+      "id": "deviceChanges",
+      "kind": "transition",
+      "sequence": [{ "field": "action", "op": "eq", "value": "play" }],
+      "change": "device",
+      "groupBy": ["previous.device", "device"]
+    }
+  ]
+}
