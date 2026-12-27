@@ -2,12 +2,14 @@
   <nav aria-label="On this page">
     <p class="label">On this page</p>
     <a href="#start">Quick start</a>
+    <a href="#design">Design a year</a>
     <a href="#studio">Local Studio</a>
     <a href="#definitions">Scenarios and checks</a>
     <a href="#reports">Reports</a>
     <a href="#modes">Execution modes</a>
     <a href="#project">Project integration</a>
     <a href="#backend">Backend</a>
+    <a href="#sessions">Session switching</a>
     <a href="#web">Web</a>
     <a href="#native">Native apps</a>
     <a href="#time">Clocks and runners</a>
@@ -16,25 +18,37 @@
   </nav>
   <article>
     <h1>Integration guide</h1>
-    <p>Use Scenario Lab to test behavior that depends on earlier visits. A saved position, an expired session or a queued edit can change what the next device should see.</p>
-    <p>Start with the <a href="#start">offline sync example</a> to see a simulation and a database check side by side. To write a regression test, <a href="#studio">open an editable project</a>. If you already have a test harness, go to <a href="#project">driver integration</a>.</p>
+    <p>Run a whole population on one calendar. Each person has a history, each device has its own session, and one person’s actions can change what another sees months later.</p>
+    <p><a href="#start">Run the streaming example</a> to see a year of activity. Then <a href="#design">design your own year</a> in Studio or JSON. If you have an app ready to connect, start with <a href="#time">shared time</a> and <a href="#sessions">session switching</a>.</p>
 
     <h2 id="start">Quick start</h2>
-    <p>Reproduce the <a href="index.html#demo">120-day example</a> with Git and Node.js 22.15 or later. The checkout needs no dependency installation or model API key. Shell examples use a POSIX shell.</p>
+    <p>Reproduce the <a href="index.html#demo">365-day example</a> with Git and Node.js 22.15 or later. The checkout needs no dependency installation or model API key. Shell examples use a POSIX shell.</p>
     <pre><code>git clone https://github.com/TantaWowa/scenario-lab.git
 cd scenario-lab
-node lab.mjs --project lantern --add-users 15 --days 120 --id sync</code></pre>
-    <p>The Lantern Cinema template starts with five users. This command adds 15 and simulates their activity from January through April. Use a fresh <code>--id</code> each time to keep earlier results.</p>
+node lab.mjs --project lantern --add-users 15 --days 365 --id year</code></pre>
+    <p>The Lantern Cinema template starts with five users. This command adds 15 and simulates their activity from January through December. Use a fresh <code>--id</code> each time to keep earlier results.</p>
+    <p>The CLI prints the time your machine spent in simulation alongside the 365 days that passed for the viewers. When you connect an app, the clock still skips idle periods. Opening screens, switching profiles and waiting for server responses take additional time.</p>
     <ol>
-      <li>Open <code>reports/sync/replay.html</code>. Select day 4 and Jo Vale. On day 2 the phone recorded 1:40 offline. On day 3 the web client saved 5:00.</li>
-      <li>Inspect the sync event. The model keeps the newer web position when the phone reconnects. Playback resumes at 5:00 and advances to 6:30. Compare the <a href="summary.html">simulation report</a> with <code>reports/sync/summary.html</code>.</li>
+      <li>Open <code>reports/year/replay.html</code>. Select Jo Vale and move to March 11. She resumes on the web at 7:11 after watching on Apple TV. Jump to December 31 to see her return to TV from her phone.</li>
+      <li>Rewind the recording to day 4. On day 2 the phone recorded 1:40 offline. On day 3 the web client saved 5:00.</li>
+      <li>Inspect the sync event. The model keeps the newer web position when the phone reconnects. Playback resumes at 5:00 and advances to 6:30. Compare the <a href="summary.html">simulation report</a> with <code>reports/year/summary.html</code>.</li>
       <li>Run the database check below. The simulation alone makes no requests to an app or database.</li>
     </ol>
     <pre><code>npm run build:site</code></pre>
     <p>Open <code>dist/evidence.html</code> and select day 4. The first update sent 100 seconds and the row still contains 300. Expand the timestamps to verify that the earlier viewing time explains the result. <a href="evidence.html">Inspect the same database results online</a>.</p>
     <p>To change the simulation, run <code>npm start</code> in the checkout and open <code>http://127.0.0.1:5191</code>. Edit a goal, generate users or schedule a required action. Set <code>SCENARIO_LAB_PORT=0</code> for an available port. Stop Studio with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
 
-    <h2 id="studio">Edit a test in local Studio</h2>
+    <h2 id="design">Design a year of activity</h2>
+    <p>Start with a decision someone makes in January that another person will depend on later. For a church rota, the organiser creates services and assigns volunteers. A change made on the web needs to reach the right phone, even after a volunteer has been away for weeks.</p>
+    <ol>
+      <li><strong>Define the people.</strong> Give the organiser and volunteers separate identities, devices and routines. Reuse each identity across the campaign so January’s commitments still belong to the same people in December.</li>
+      <li><strong>Schedule the work.</strong> Create a service before assigning its rota. Make those steps required. Let optional habits fill out the calendar with visits such as checking upcoming assignments.</li>
+      <li><strong>Choose the moments to inspect.</strong> Move a service after someone has accepted a slot. Open their phone on the next visit. Compare the displayed time and notification with the stored assignment.</li>
+      <li><strong>Repeat a variation.</strong> Keep the schedule and seed fixed, reset the sandbox and change only the timing of the edit. Compare the two histories in Studio.</li>
+    </ol>
+    <p>Use the same method for a food diary or a text conversation. Define what persists between visits, which actions can change it and how to read the result. Your project supplies those actions through a <a href="#project">driver</a>. The examples shipped here use a film club.</p>
+
+    <h2 id="studio">Build a journey in local Studio</h2>
     <p>For an exact sequence with assertions, use a <strong>journey</strong>. A journey schedules visits and checks the readings a driver returns. The bundled festival project uses an in-memory driver, so you can practice diagnosing a failed check without a device.</p>
     <p>Start in a new, empty directory outside the checkout. Install the <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">npm package</a> and copy its example files so edits stay in your project.</p>
     <pre><code>npm init -y
@@ -139,22 +153,50 @@ console.log(script.events[0])</code></pre>
     <p>The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/progress.mjs">SQLite adapter</a> in the quick start compares viewing timestamps, even when updates arrive out of order. It checks whether each write was accepted and reads the saved row after the attempt.</p>
     <p>Track <code>coverage.planned</code>, <code>coverage.attempted</code> and <code>coverage.observed</code> separately. A visit blocked by an identity mismatch remains in the plan. A visit with a valid receipt can still fail an assertion. Check <code>run.passed</code> before accepting a result.</p>
 
-    <h2 id="web">Test a web client</h2>
+    <h2 id="sessions">Switch people and devices quickly</h2>
+    <p>A person and a device together identify a session. Jo on the web, Jo on a phone and Ren on that same phone have three separate histories of local state. The service can share Jo’s account data between her devices while the phone still has an unsent edit.</p>
+    <p>Keep the browser or test build running between visits. Select the next profile, set the visit time and confirm the active account before sending input. A valid session can continue immediately. If it expired during the time jump, let the app renew it or request sign-in.</p>
+    <h3 id="web">Reuse browser contexts</h3>
     <p>Return to the repository root for this and the remaining examples. With Microsoft Edge installed, run the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/test/hybrid-edge.mjs">local journal test</a>. Only the browser examples require Playwright.</p>
     <pre><code>npm install --prefix .local/browser playwright
 PLAYWRIGHT_ROOT=.local/browser node test/hybrid-edge.mjs</code></pre>
     <p>Each mode should record seven visits. The connected and hybrid runs use separate phone and tablet browser contexts. The phone's offline draft survives the tablet edit and syncs on reconnect.</p>
     <p>Use <code>browserSessions</code> with a loopback origin and explicit port. Call <code>changeUser(actor, device, at)</code> to switch contexts. Close the pool when the test ends, including after failures.</p>
 
-    <h2 id="native">Test native session restoration</h2>
+    <p>With a Playwright <code>browser</code> and a local app <code>origin</code>, this sequence returns to Jo’s open page after another person uses the same logical device.</p>
+    <pre><code>import { browserSessions } from '@tantawowa/scenario-lab'
+
+const pool = browserSessions(browser, { origin, capacity: 2 })
+try {
+  const jo = await pool.changeUser('jo', 'phone', '2027-01-02T08:00:00Z')
+  await jo.goto('/')
+  const ren = await pool.changeUser('ren', 'phone', '2027-01-02T09:00:00Z')
+  await ren.goto('/')
+  const back = await pool.changeUser('jo', 'phone', '2027-06-01T08:00:00Z')
+  console.log(back === jo, await back.evaluate(() => new Date().toISOString()))
+} finally {
+  await pool.close()
+}</code></pre>
+    <p>The output starts with <code>true</code> and the June timestamp. The pool keeps up to two pages open here. When capacity is exceeded, the least recently used page closes. Its context retains browser storage. Restore navigation separately when reopening a page. This snippet sets browser time only. Connect the server clock as shown <a href="#time">below</a>.</p>
+    <h3 id="native">Restore a native session</h3>
     <pre><code>node examples/device.mjs</code></pre>
     <p>The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/device.mjs">in-memory example</a> switches two accounts on one phone. A <code>cold</code> start retains the session and opens the home screen. A <code>resume</code> also restores the previous route.</p>
     <p>Implement <code>open</code> and <code>capture</code> for <code>deviceSessions</code> in your test build. Switch the whole profile, including cookies, downloads and queued edits. Check the visit ID, profile and active account before applying a late reply.</p>
 
-    <h2 id="time">Coordinate clocks and runners</h2>
+    <h2 id="time">Advance client and server time together</h2>
+    <p>Suppose a user signs in on January 2 and returns on June 1. The client may still have a cached screen while the service considers the session expired. Advance both clocks to June before asking the app to resume. Include the database when its own time controls expiry or timestamps.</p>
+    <p>In your driver, give each component a test clock with <code>advanceTo(iso)</code> and <code>readTime()</code>. With those three adapters in scope, the calendar can move five months in one call.</p>
+    <pre><code>import { calendar } from '@tantawowa/scenario-lab'
+
+const clock = calendar({ participants: [client, server, database], speed: 0 })
+await clock.advanceTo('2027-01-02T08:00:00Z')
+await clock.advanceTo('2027-06-01T08:00:00Z')</code></pre>
+    <p>With <code>speed: 0</code>, the calendar skips the idle time. It waits for pending work through each participant’s optional <code>drain()</code>, sets the clocks, checks the readings and calls <code>settle()</code> where provided. App actions and network requests still take real time. Use isolated clocks in your builds and services. The host clock stays unchanged.</p>
+    <p>To go back in time, scrub the saved replay. For a new live run, reset the sandbox. See <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/integration.md#move-all-relevant-clocks">clock integration</a> for process isolation and timestamp checks.</p>
+    <h3>Try time jumps and parallel visits</h3>
     <pre><code>node examples/clock.mjs
 node lab.mjs --compare-runners 3</code></pre>
-    <p>The first example crosses leap day, checks expiry at 60 seconds and detects a frozen database clock. Use one <code>calendar</code> with participants for the app, service and database. Wait for pending writes before advancing. Use <code>verifyClock</code> to compare recorded timestamps with the schedule. Keep deadlines on real time.</p>
+    <p>The first example runs a 90-minute activity across leap day. It compares 180 samples with five, checks expiry at 60 seconds and detects a frozen database clock. Use <code>verifyClock</code> to compare recorded timestamps with the schedule. Keep deadlines on real time.</p>
     <p>The second example compares serial and concurrent histories. Only independent visits at the same instant can overlap. Declare shared resources so two visits cannot operate the same screen at once. The clock advances after the group finishes and releases its resources.</p>
 
     <h2 id="media">Sample playback and capture evidence</h2>

@@ -1,15 +1,15 @@
 <section class="hero">
   <div>
-    <h1>Test app behavior across time and devices</h1>
-    <p>Scenario Lab is a Node.js testing tool for workflows that span multiple sessions. Schedule months of activity on a virtual clock, then use your test drivers to compare what the app shows with what the server saved.</p>
+    <h1>Simulate a year in the life of your app</h1>
+    <p>Scenario Lab simulates people who sign up, build habits and switch devices. Fast-forward time on your client and server together. Jump between saved sessions to see how one person’s actions change what another sees months later.</p>
     <div class="actions">
-      <a class="primary" href="guide.html#start">Run your first test <span aria-hidden="true">→</span></a>
-      <a href="#demo">Explore the example <span aria-hidden="true">↓</span></a>
+      <a class="primary" href="#demo">Explore the year <span aria-hidden="true">↓</span></a>
+      <a href="guide.html#start">Run it locally <span aria-hidden="true">→</span></a>
     </div>
   </div>
-  <aside class="trace" aria-label="Five days of simulated activity">
+  <aside class="trace" aria-label="Highlights from a year of simulated viewing">
     <div class="bar">
-      <div><h2>Playback sync</h2><small id="clock">3 test bots · 5 simulated days</small></div>
+      <div><h2>Streaming simulation</h2><small id="clock">20 people · 365 days</small></div>
       <div id="transport" hidden>
         <button id="restart" aria-label="Restart animation" title="Restart animation">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .7 6"/></svg>
@@ -18,6 +18,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h4v16H7zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></svg>
         </button>
       </div>
+    </div>
+    <div id="stories" role="group" aria-label="Choose a replay" hidden>
+      <button id="year">Year highlights</button>
+      <button id="sync">First 5 days</button>
     </div>
     <template id="lane">
       <div class="lane">
@@ -29,35 +33,68 @@
       </div>
     </template>
     <div id="lanes"></div>
-    <div id="moment">Jo’s phone sends an older update after reconnecting. Playback stays at 5:00.</div>
-    <a href="#readback">Check the stored position in SQLite <span aria-hidden="true">↓</span></a>
+    <div id="moment">Jo starts watching on a phone, switches to the web and returns on TV. Each device has its own session.</div>
+    <a id="follow" href="#demo">Follow Jo on the timeline ↓</a>
   </aside>
 </section>
 
-<nav class="features" aria-label="Testing workflow">
+<dl class="figures" aria-label="One year of simulated streaming activity">
+  @@figures@@
+</dl>
+
+<section id="applications" aria-labelledby="use-cases">
+  <p class="label">Scenario Lab in practice</p>
+  <h2 id="use-cases">What changes when people keep coming back?</h2>
+  <div class="cases">
+    <article>
+      <h3>AI text messaging</h3>
+      <p>Replaying conversations revealed gaps in how an AI system processed text messages. Consider a reply like “Actually, next Tuesday.” Which earlier request does it change, and what date does the system save?</p>
+    </article>
+    <article>
+      <h3>Fitness and nutrition</h3>
+      <p>A fitness app simulated a year of people signing up, logging food and exercising. Replaying each member’s history made it possible to check their screens and notifications against what they had actually logged.</p>
+    </article>
+    <article>
+      <h3>Church operations</h3>
+      <p>A church management app started with its first sign-ups. Members built the church, planned services and filled volunteer rotas for a year. Each week’s schedule depended on the people and commitments already in place.</p>
+    </article>
+    <article>
+      <h3>Streaming on phone, TV and web</h3>
+      <p>Viewers signed in and switched devices for a year. One account could have an expired session on TV, a fresh save on the web and an offline update still waiting on a phone.</p>
+    </article>
+  </div>
+</section>
+
+<nav class="features" aria-label="How Scenario Lab works">
   <section>
-    <h2><a href="guide.html#definitions">Define a scenario <span aria-hidden="true">→</span></a></h2>
-    <p>Specify user profiles, routines and required steps in JSON or the Studio editor. Set expected results and use a fixed seed to repeat the schedule.</p>
+    <h2><a href="guide.html#time">Move time forward <span aria-hidden="true">→</span></a></h2>
+    <p>Jump from a Monday sign-up to the next Sunday service. Connect your client, server and database clocks to one calendar so every part of the system agrees on the date.</p>
   </section>
   <section>
-    <h2><a href="guide.html#modes">Choose what to run <span aria-hidden="true">→</span></a></h2>
-    <p>Simulate visits locally. Connect a driver to test session expiry and offline sync through the API, the app or both in one run.</p>
+    <h2><a href="guide.html#sessions">Switch people and devices <span aria-hidden="true">→</span></a></h2>
+    <p>One device can serve many people. Keep a browser running or restore profiles through your app driver. Pick up each person’s screen and offline work without signing in from scratch on every visit.</p>
   </section>
   <section>
-    <h2><a href="guide.html#reports">Trace a failed check <span aria-hidden="true">→</span></a></h2>
-    <p><a href="club.html">Follow the film club</a> on Web, phone and TV. Inspect the recorded values, compare runs in Studio or export a report with screenshots and clips.</p>
+    <h2><a href="guide.html#modes">Choose when to open the app <span aria-hidden="true">→</span></a></h2>
+    <p>Run routine activity through the API. Open the app at important moments, capture the screen and compare it with the server record. <a href="guide.html#reports">Replay the history</a> that led there.</p>
   </section>
 </nav>
 
 <section id="demo" aria-labelledby="film">
-  <p class="label">Worked example</p>
-  <h2 id="film">Can a delayed update overwrite newer progress?</h2>
-  <p class="intro">On January 4, a phone reconnects after two days offline. Expand <strong>Kept newer progress</strong> to see why playback resumes at 5:00. The timeline shows simulated events. The <a href="#readback">SQLite test</a> verifies the saved value.</p>
+  <p class="label">Interactive simulation · Lantern Cinema</p>
+  <h2 id="film">Follow one viewer from January to December</h2>
+  <p class="intro">Jo switches devices @@handoffs@@ times this year. Visit a few turning points below, then choose another person to see what they were doing on the same day.</p>
+  <div class="moments" role="group" aria-label="Jump to a day in Jo’s year" hidden>
+    <button data-day="4">Jan 4 · Offline sync</button>
+    <button data-day="70">Mar 11 · TV to web</button>
+    <button data-day="272">Sep 29 · Session expires</button>
+    <button data-day="365">Dec 31 · Back to TV</button>
+  </div>
   <div class="console">
     <div class="bar">
       <div>
         <h3>Simulated activity</h3>
-        <p id="totals">20 users · 120 days</p>
+        <p id="totals">20 people · 365 days</p>
       </div>
       <div class="actions">
         <a href="summary.html">Simulation report <span aria-hidden="true">↗</span></a>
@@ -76,17 +113,17 @@
       </div>
       <div>
         <div class="plot">
-          <svg id="chart" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <input type="range" min="1" max="120" value="4" id="seek" aria-label="Choose a day" aria-describedby="scale">
+          <svg id="chart" viewBox="0 0 3650 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input type="range" min="1" max="365" value="4" id="seek" aria-label="Choose a day" aria-describedby="scale">
         </div>
-        <div class="scale" id="scale"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>Daily events</span></div>
+        <div class="scale" id="scale"><span>Jan</span><span>Apr</span><span>Jul</span><span>Oct</span><span>Daily events</span></div>
       </div>
     </div>
   </div>
   <div class="inspector">
     <div class="cast">
       <div class="bar">
-        <h3>Test users</h3>
+        <h3>People</h3>
         <button class="link" id="all" aria-pressed="false">Everyone</button>
       </div>
       <div id="people" role="toolbar" aria-label="Select a user with the arrow keys"></div>
@@ -106,13 +143,14 @@
       <a id="proof" href="#readback">Check the stored position <span aria-hidden="true">↓</span></a>
     </section>
   </div>
+  <p class="more">For a closer look at several people sharing one calendar, <a href="club.html">follow a month at the film club</a> or <a href="people.html">replay opening weekend</a>.</p>
 </section>
 
 <section id="readback" class="readback">
   <div>
     <p class="label">Server-only test</p>
     <h2>Verify the stored position</h2>
-    <p>The site build submits four updates for one user and one film to an in-memory SQLite database. After each write, the test queries the row and checks both the playback position and the original viewing time.</p>
+    <p>On January 4, Jo’s phone reconnects after two days offline. Expand <strong>Kept newer progress</strong> in the timeline to see the simulated decision. The site build separately submits four updates for one user and one film to an in-memory SQLite database. After each write, the test queries the row and checks both the playback position and the original viewing time.</p>
     <p>The phone sends 1:40 after the web client has saved 5:00. SQLite rejects the older timestamp. The next two saves advance playback to 6:30 on the phone and 14:00 on TV.</p>
     <p>This verifies the database rule. Testing a player or its offline queue requires a <a href="guide.html#project">client driver</a>.</p>
     <a href="evidence.html">Inspect all four database results <span aria-hidden="true">→</span></a>
@@ -127,7 +165,7 @@
   </div>
 </section>
 <section class="next">
-  <div><h2>Reproduce this test locally</h2><p>Use Git and Node.js 22.15 or later. The example runs without runtime dependencies or API keys.</p></div>
+  <div><h2>Build a year around your own users</h2><p>Run the example with Git and Node.js 22.15 or later. Then <a href="guide.html#definitions">define your people and routines</a> in Studio or JSON and <a href="guide.html#project">connect your app</a>.</p></div>
   <a class="primary" href="guide.html#start">Open the guide <span aria-hidden="true">→</span></a>
 </section>
 <script id="club" type="application/json">@@data@@</script>

@@ -56,24 +56,29 @@ async function calendar(directory, campaign) {
 
 export async function buildSite(folder) {
   const plan = template('lantern')
-  plan.days = 120
+  plan.days = 365
   plan.scenario.players.push(...generatePeople(plan, 15))
   const run = study(plan)
   const summary = summarize(run)
   const progress = await checkProgress(run)
   if (!progress.passed || progress.coverage.observed !== 4 || summary.checks.some((check) => !check.passed))
     throw Error('Check the offline sync example before publishing')
-  const data = {
-    preview: ['v01', 'v05', 'v09'].map((id) => {
+  function highlights(players, days) {
+    return players.map((id) => {
       const events = run.events.filter((event) => event.player === id)
-      return Array.from({ length: 5 }, (_, index) => {
-        const today = events.filter((event) => event.day === index + 1)
-        const { player, kind, device, from, to } =
-          today.find((event) => event.kind === 'sync') ?? today.at(-1)
-        return { player, kind, device, from, to }
+      return days.map((day) => {
+        const today = events.filter((event) => event.day === day)
+        const action = today.find((event) => event.kind === 'sync' || event.kind === 'expire') ?? today.at(-1)
+        if (!action) throw Error(`Missing highlight for ${id} on day ${day}`)
+        const { player, kind, device, previousDevice, from, to } = action
+        return { day, player, kind, device, previousDevice, from, to }
       })
-    }),
-    people: summary.people.map(({ id, name, persona, days }) => ({ id, name, persona, days })),
+    })
+  }
+  const data = {
+    year: highlights(['v01', 'v02', 'v09'], [1, 70, 170, 272, 365]),
+    preview: highlights(['v01', 'v05', 'v09'], [1, 2, 3, 4, 5]),
+    people: summary.people.map(({ id, name, persona, days, handoffs }) => ({ id, name, persona, days, handoffs })),
     daily: summary.daily.map(({ date, events }) => ({ date, events })),
     events: run.events.map(({ player, day, at, device, previousDevice, summary, reason, from, to }) =>
       ({ player, day, at, device, previousDevice, summary, reason, from, to })),
@@ -91,14 +96,25 @@ export async function buildSite(folder) {
     .replace('@@title@@', title)
     .replace('@@description@@', description)
     .replace('@@body@@', () => body)
+  const figures = [
+    ['Simulated days', plan.days],
+    ['People', run.players.length],
+    ['Visits', run.totals.visits],
+    ['Device handoffs', run.totals.handoffs],
+    ['Expired sessions', run.totals.expired]
+  ].map(([label, value]) =>
+    `<div><dt>${label}</dt><dd>${value.toLocaleString('en-US')}</dd></div>`
+  ).join('')
   const index = (await source('index.html'))
+    .replace('@@figures@@', figures)
+    .replace('@@handoffs@@', data.people[0].handoffs)
     .replace('@@writes@@', () => writes)
     .replace('@@data@@', () => JSON.stringify(data).replaceAll('<', '\\u003c'))
   const files = {
-    'index.html': wrap('Scenario Lab · Test app behavior across time and devices',
-      'Plan repeatable tests on a virtual clock. Check session expiry, offline sync and device handoffs against an isolated app or service.', index),
+    'index.html': wrap('Scenario Lab · Simulate a year in the life of your app',
+      'Simulate a year of people using your app. Coordinate client and server clocks, switch between saved device sessions and replay the moments that matter.', index),
     'guide.html': wrap('Integration guide · Scenario Lab',
-      'Run a simulation, verify a journey in Studio and connect a test driver to collect evidence from your app and database.', await source('guide.html')),
+      'Create people and routines in Studio, coordinate client and server clocks and connect a driver to run a year of activity across devices.', await source('guide.html')),
     'cli.html': wrap('CLI reference · Scenario Lab',
       'Commands, flags, defaults, output files and exit codes for Scenario Lab simulations, journeys and reports.', await source('cli.html')),
     'replay.html': await renderReplay(run),

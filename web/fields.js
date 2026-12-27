@@ -36,7 +36,7 @@ const names = {
   choices: 'Required action',
   checkpoints: 'Capture or note',
   goals: 'Expectation',
-  generate: 'Generate test users',
+  generate: 'Generate people',
   content: 'Catalogue title'
 }
 
@@ -89,7 +89,7 @@ function actionFields(row) {
   const play = row.action && ['play', 'resume', 'offline'].includes(row.action)
   return (
     when(row) +
-    select('Test user', 'player', player, userOptions('viewer')) +
+    select('Person', 'player', player, userOptions('viewer')) +
     select('Action', 'action', rest ? 'rest' : row.action, [
       ['', 'Visit · let the model decide'],
       ...opts(actions()),
@@ -157,7 +157,7 @@ function editFields(section, row) {
   if (section === 'editorial') return adminFields(row)
   if (section === 'generate')
     return (
-      num('Number of test users', 'count', 1, 1, 200 - plan.scenario.players.length) +
+      num('Number of people', 'count', 1, 1, 200 - plan.scenario.players.length) +
       '<p class="span">Sample devices, interests and routines from this roster using the current seed. You can edit individual users after generation.</p>'
     )
   if (section === 'content')
@@ -174,7 +174,7 @@ function editFields(section, row) {
   const goal = section === 'goals'
   return (
     textField(goal ? 'Expectation' : 'Label', 'title', row.title, true) +
-    select('Test user', 'player', row.player, [['', 'Anyone'], ...userOptions()]) +
+    select('Person', 'player', row.player, [['', 'Anyone'], ...userOptions()]) +
     select('Event', 'kind', row.kind, [...(goal ? [] : [['', 'First event on date']]), ...opts(outcomes())]) +
     (goal
       ? num('Minimum', 'min', row.min ?? 1, 0, 1000000) +

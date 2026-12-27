@@ -13,15 +13,17 @@
   </nav>
   <article>
     <h1>CLI reference</h1>
-    <p>Use a simulation to generate a history of activity. Use a journey to run scheduled actions and check observations. Each produces a different set of files.</p>
+    <p>Generate a year of activity with a simulation. Use a journey to schedule the actions of specific people, run them through a driver and inspect the results. Both produce a replay.</p>
     <p>Examples run from a Scenario Lab checkout with Node.js 22.15 or later. After <a href="guide.html#studio">installing from npm</a>, replace <code>node lab.mjs</code> with <code>./node_modules/.bin/scenario-lab</code> and use the paths to your local JSON files.</p>
 
     <h2 id="commands">Choose a command</h2>
     <pre><code>node lab.mjs --help
+node lab.mjs --project lantern --add-users 15 --days 365 --id year
 node lab.mjs --project workshop --id bookings
 node lab.mjs --definitions examples/definitions.json \
   --capabilities examples/capabilities.json --campaign festival --id opening
 node lab.mjs --report reports/opening --summary</code></pre>
+    <p>The Lantern command reproduces the <a href="index.html#demo">year of streaming activity</a>. Open <code>reports/year/replay.html</code> to follow a person across devices.</p>
     <p>The workshop command generates a <a href="#simulation">simulation</a>. Open <code>reports/bookings/replay.html</code>. The festival command runs a <a href="#journey">journey</a> in memory. The last command reads that journey and prints the visit totals.</p>
 
     <h2 id="shared">Run options</h2>

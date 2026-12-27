@@ -1,6 +1,12 @@
 # Integrating a project
 
-Start with one reversible workflow and two users in a local sandbox. Pick an observable effect such as resuming a lesson. Test the same dated script against the server API and the running app. Compare both against the expected result separately.
+Scenario Lab can run a population through a year of activity on one calendar. Your driver connects that calendar to the application, service and database. It also preserves the session and local state for each combination of person and device.
+
+Start with two people, two devices and one shared change in a local sandbox. For example, let an organiser change a service time on the web. Switch to a volunteer’s phone and read the updated rota. Advance a week, return to the organiser’s saved session and check the next service. Once this works, repeat the routine across the year.
+
+- [Move the clocks together](#move-all-relevant-clocks) so time passes for the client and the service between visits.
+- [Switch user and device contexts](#reuse-a-device) so returning users keep their own data and location.
+- [Route routine visits through the API](#route-visits) and open the app at milestones to inspect screens and notifications.
 
 Choose the entry point that matches how you define the test.
 
