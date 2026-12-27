@@ -6,9 +6,15 @@ Read a saved run without contacting a driver or starting another simulation. Fro
 node lab.mjs --definitions examples/definitions.json --capabilities examples/capabilities.json --campaign festival --id opening
 node lab.mjs --report reports/opening
 node lab.mjs --report reports/opening --report-definition examples/report.json --summary
+node lab.mjs --studio --report reports/opening --report-definition examples/report.json
+node lab.mjs --report reports/opening --report-definition examples/report.json --html > opening.html
 ```
 
-In an installed project use `npx scenario-lab` in place of `node lab.mjs`. A directory selects `run.json`. You can also give the receipt filename directly. Both commands read the adjacent `plan.json`. The CLI writes JSON to stdout and exits successfully when the report was generated, including for runs with failed checks. Invalid data or definitions exit with an error. `--summary` keeps the totals and grouped results only.
+In an installed project use `npx scenario-lab` in place of `node lab.mjs`. A directory selects `run.json`. You can also give the receipt filename directly. Both read the adjacent `plan.json`. The CLI writes JSON by default and exits successfully when the report was generated, including for runs with failed checks. Invalid data or definitions exit with an error. `--summary` keeps the totals and grouped results only.
+
+[Build a report in Studio](studio.md#build-a-report) or use `--html` for the same offline export. With no sections, the visual report adds a timeline and evidence to the overview. To control order, define `sections` as a list of objects with a `title` and an ordered `views` list of view IDs. Assign every view exactly once. Studio reads each run once per session. Restart it after replacing recordings.
+
+The offline file contains the selected run’s projected tables, checks, readings and reviewed media, including records outside the visible filters. Review the entire media file before marking it redacted. Clip intervals set playback bounds within the embedded file. Missing files appear as unavailable. Studio and HTML export require regular local files without links and accept up to 100 MB of media per run.
 
 Call `journeyReport(plan, run, definition)` from `@tantawowa/scenario-lab` for the same complete result in memory. The definition is optional. Keep measurements and project files local. Use non-sensitive identifiers. Treat recorded text as untrusted data, render labels as text and review media before sharing.
 
@@ -35,6 +41,8 @@ Each view needs a unique `id` and a `kind`. It can also name a `table`, `title`,
 | `trend` | Group by the UTC `period` of `at`. Choose `hour`, `day`, `week` starting Monday, or `month`. Counts and measures work as above. |
 | `comparison` | Compare `expected` and `actual` fields on each row. Numeric fields accept an inclusive absolute `tolerance` in their common unit. |
 | `transition` | Pair consecutive selected rows for the same actor and item. Add matching keys with `matchBy`. Use `change` to require a field such as `device` to differ. Optional `expected` refers to the previous row and `actual` to the current one. |
+| `timeline` | Browse filtered records in `at` order, select a UTC day and expand any visit. |
+| `evidence` | Inspect filtered screenshots and clips from the evidence table and their source visits. |
 
 A transition's `sequence` filters run **before** pairing. This keeps unrelated actions out of the sequence. Unattempted visits and rows missing an identity key cannot pair. The ordinary `filters` run **after** pairing. Use `previous.source` and `source` in filters or groups to compare observed transports independently of a device change.
 

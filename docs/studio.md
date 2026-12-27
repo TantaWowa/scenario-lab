@@ -4,7 +4,7 @@ Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. These
 
 ```sh
 npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.2
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.4
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 lab=./node_modules/.bin/scenario-lab
@@ -32,6 +32,21 @@ Open the printed loopback URL. Stop the process with Ctrl+C. Running `--studio` 
 ```sh
 node "$lab" --definitions definitions.json --capabilities capabilities.json --campaign festival --print > cli.json
 cmp cli.json /path/to/downloaded/plan.json
+```
+
+## Build a report
+
+In **Receipts**, choose **Build report**. The timeline and reviewed evidence open in a new tab. Select a day, search for a visit or open **Failed** to compare the first observation with the plan. **Recorded run** switches between runs from this Studio session.
+
+1. Choose **Add section**, give it a name and set its position. In **Add view**, choose a trend, breakdown, total, count, comparison, transition, timeline or evidence list.
+2. Select the table and fields. For example, group a breakdown of visits by device. In a transition, match the same actor and item, require a change in device and compare the previous reading with the next one. Use Tab to reach controls, Enter to apply and Escape to cancel. Use **Edit** to move a view to another section or position.
+3. **Save layout** downloads a JSON definition. Use **Open layout** to restore it. **Export HTML** downloads a standalone copy with observations and available reviewed media. Check its contents before sharing.
+
+To compare existing runs, launch Studio with one [report input](reports.md) per run. The optional definition can include project field declarations and an initial layout. Keep the same declarations when opening saved layouts.
+
+```sh
+node "$lab" --studio --report reports/opening --report reports/repeat --report-definition layout.json
+node "$lab" --report reports/opening --report-definition layout.json --html > opening.html
 ```
 
 ## Author a case

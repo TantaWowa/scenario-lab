@@ -103,6 +103,18 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   const report = JSON.parse(run(bin, '--report', 'reports/festival', '--report-definition', metrics, '--summary'))
   assert.equal(report.views.visits[0].value, report.summary.planned)
   assert.ok(report.summary.passed > 0)
+  const reportArgs = ['--report', 'reports/festival', '--report-definition', metrics]
+  const standalone = run(bin, ...reportArgs, '--html')
+  await editor([...reportArgs, '--report', 'reports/festival/run.json'], async origin => {
+    const { datasets, definition } = await (await fetch(origin + '/api/report')).json()
+    assert.equal(datasets.length, 2)
+    const response = await fetch(origin + '/api/report/export', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ dataset: 1, definition })
+    })
+    assert.equal(await response.text(), standalone)
+  })
   await editor(project, async origin => {
     const { definitions, revision } = await (await fetch(origin + '/api/journey')).json()
     const response = await fetch(origin + '/api/journey/preview', {

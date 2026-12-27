@@ -66,6 +66,8 @@ test('project changes round-trip and produce the exact CLI preview, plan and lin
   assert.ok(run.passed && run.coverage.observed === run.coverage.planned)
   assert.deepEqual(await readFile(join(folder, id, 'plan.json')), cli)
   assert.deepEqual(await (await get('/reports/' + id + '/run.json')).json(), run)
+  assert.equal((await get('/report')).status, 200)
+  assert.deepEqual((await (await get('/api/report')).json()).datasets, [id])
   const position = run.checks.find(c => c.name === 'position')
   assert.equal(position.actual, 300)
   assert.match(position.evidence, /^run.json#\/steps\/\d+\/facts\/position$/)

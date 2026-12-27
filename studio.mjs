@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import { journeyStudio } from './lib/journey-studio.mjs'
+import { reportStudio } from './lib/report-studio.mjs'
 import { verification } from './lib/verification.mjs'
 import { readFile, readdir } from 'node:fs/promises'
 import { resolve, join, extname } from 'node:path'
@@ -32,6 +33,16 @@ const journeyAssets = {
   '/journey.css': 'web/journey.css',
   '/journey-forms.js': 'web/journey-forms.js',
   '/journey.js': 'web/journey.js'
+}
+const reportAssets = {
+  '/report': 'web/report.html',
+  '/studio.css': 'web/studio.css',
+  '/controls.js': 'web/controls.js',
+  '/report.js': 'web/report.js',
+  '/report-details.js': 'web/report-details.js',
+  '/report-fields.js': 'web/report-fields.js',
+  '/report-editor.js': 'web/report-editor.js',
+  '/report.css': 'web/report.css'
 }
 const runKey = /^[a-z0-9][a-z0-9-]{0,71}$/
 const studioPolicy =
@@ -88,11 +99,12 @@ async function body(req) {
   return JSON.parse(Buffer.concat(data).toString('utf8'))
 }
 
-export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver } = {}) {
+export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver, runs, reportDefinition } = {}) {
   const journey = definitions !== undefined || capabilities !== undefined || createDriver
     ? journeyStudio({ folder, definitions, capabilities, createDriver })
     : null
-  const pages = journey ? journeyAssets : assets
+  const reports = journey || runs ? reportStudio(runs, reportDefinition) : null
+  const pages = journey ? { ...journeyAssets, ...reportAssets } : runs ? { ...reportAssets, '/': 'web/report.html' } : assets
   const app = verification(folder, adapter)
   return createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort
@@ -120,10 +132,22 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
       if (req.method === 'POST') {
         if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
           return blocked()
+        if (reports) {
+          const action = path.match(/^\/api\/report\/(open|preview|export)$/)
+          if (action) {
+            const result = reports.post(action[1], await body(req))
+            if (action[1] !== 'export') return send(200, result)
+            res.setHeader('Content-Disposition', 'attachment; filename="report.html"')
+            return send(200, Buffer.from(result), 'text/html')
+          }
+          if (!journey) return missing()
+        }
         if (journey) {
           const action = path.match(/^\/api\/journey\/(preview|save|run|generate)$/)
           if (!action) return missing()
-          return send(action[1] === 'run' ? 201 : 200, await journey.post(action[1], await body(req)))
+          const result = await journey.post(action[1], await body(req))
+          if (action[1] === 'run') reports.add(join(folder, result.id))
+          return send(action[1] === 'run' ? 201 : 200, result)
         }
         if (path === '/api/verify' && app.start) {
           const input = await body(req)
@@ -145,8 +169,11 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
       if (req.method !== 'GET') return blocked()
       if (Object.hasOwn(pages, path)) {
         const file = pages[path]
-        return send(200, await readFile(new URL(file, import.meta.url)), types[extname(file)])
+        const policy = file === 'web/report.html' ? studioPolicy + '; media-src data:' : studioPolicy
+        return send(200, await readFile(new URL(file, import.meta.url)), types[extname(file)], policy)
       }
+      if (reports && path === '/api/report') return send(200, reports.open())
+      if (reports && !journey) return missing()
       if (journey) {
         if (path === '/api/journey') return send(200, journey.open())
         const match = path.match(/^\/reports\/(journey-[a-f0-9-]+)\/((?:plan|run)\.json)$/)

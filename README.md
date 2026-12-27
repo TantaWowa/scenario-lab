@@ -38,7 +38,7 @@ Open `reports/<id>/replay.html`. Each folder also has the input plan, event log,
 
 [Editable definitions](docs/definitions.md) describe personas, required events and campaigns in JSON. [Preview and run the festival](docs/definitions.md#preview-and-run-a-journey) to check actual readings against expectations, focus on one participant and follow failed checks back to their evidence.
 
-[Report on a saved journey](docs/reports.md) with `scenario-lab --report reports/opening`. Inspect each expected and observed value, then add totals, trends or cross-device comparisons in JSON. Use `--summary` for a compact result.
+[Report on a saved journey](docs/reports.md) with `scenario-lab --report reports/opening`. Use `--studio` to [build a reusable layout](docs/studio.md#build-a-report), `--summary` for compact JSON or `--html` for an offline report.
 
 ## What ran?
 

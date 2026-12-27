@@ -1,10 +1,16 @@
 {
+  "sections": [
+    { "title": "Overview", "views": ["daily", "results", "maxPosition", "position"] },
+    { "title": "Journeys", "views": ["visits", "deviceChanges", "timeline"] },
+    { "title": "Evidence", "views": ["evidence"] }
+  ],
   "views": [
-    { "id": "visits", "kind": "count" },
-    { "id": "daily", "kind": "trend", "period": "day" },
-    { "id": "results", "kind": "breakdown", "groupBy": ["source", "status"] },
+    { "id": "visits", "title": "Scheduled visits", "kind": "count" },
+    { "id": "daily", "title": "Visits by day", "kind": "trend", "period": "day" },
+    { "id": "results", "title": "Visit outcomes", "kind": "breakdown", "groupBy": ["source", "status"] },
     {
       "id": "maxPosition",
+      "title": "Furthest playback",
       "kind": "total",
       "aggregate": "max",
       "measure": "observed.position",
@@ -12,6 +18,7 @@
     },
     {
       "id": "position",
+      "title": "Playback checks",
       "kind": "comparison",
       "expected": "expected.position",
       "actual": "observed.position",
@@ -20,10 +27,13 @@
     },
     {
       "id": "deviceChanges",
+      "title": "Device changes",
       "kind": "transition",
       "sequence": [{ "field": "action", "op": "eq", "value": "play" }],
       "change": "device",
       "groupBy": ["previous.device", "device"]
-    }
+    },
+    { "id": "timeline", "kind": "timeline", "title": "Journey timeline" },
+    { "id": "evidence", "kind": "evidence", "title": "Reviewed media" }
   ]
 }
