@@ -93,4 +93,6 @@ Run `npm run build:site` and open `dist/index.html`. Explore 120 days with 20 fi
 
 Run `npm test` for the clock, drivers, examples, scheduling, report and editor tests. To test the editor in Microsoft Edge, install Playwright in a separate development project. Set `PLAYWRIGHT_ROOT` to that project directory and run `node --import ./examples/register.mjs test/edge.mjs`. Test contexts are disposable.
 
+See [releasing Scenario Lab](docs/releases.md) for automated publishing, recovery and consumer upgrades.
+
 [MIT licensed](LICENSE) by TantaWowa.
