@@ -59,6 +59,29 @@ console.log(script.events.length)
 
 The [integration guide](docs/integration.md) covers session switching, server and database clocks, accelerated duration events, browser isolation, evidence and the preflight checks to run before a long test. The [device example](examples/device.mjs) exercises both restore modes with an in-memory app. Run it with `node examples/device.mjs`.
 
+## Compare local activity choices
+
+An optional experiment compares the seeded weighted and intent policies with a local llama.cpp model on ten fictional visits. Each policy faces the same goals, dates, prior actions and available choices from Open Workshop and Pocket Atlas. Only the goal and menu go into the prompt. The experiment refuses application plans, extra CLI flags, remote addresses and redirects.
+
+Start a local offline server with a model you already have. In this example, use a Qwen3 0.6B Q8_0 file and a free loopback port. Set `SCENARIO_LAB_LOCAL_KEY` in the client shell if your server requires a bearer key.
+
+```sh
+llama-server --offline --no-ui --host 127.0.0.1 --port 8091 --parallel 1 --reasoning off \
+  --alias Qwen3-0.6B-Q8_0 -m Qwen3-0.6B-Q8_0.gguf
+```
+
+Run the comparison in another shell. Stop the server after the first command. Replay uses the recorded choices and the simulator's normal action constraints and goal checks.
+
+```sh
+node lab.mjs --compare-decisions 8091 > comparison.json
+node lab.mjs --replay-decisions comparison.json
+```
+
+- The cap is ten planning requests, one per visit, with at most eight generated tokens each and no retries. A reply must be exactly one available key after trimming whitespace. Failed requests and invalid replies count as failed visits. Replay preserves those failures.
+- `validActions` counts allowed choices. `completedObjectives` counts visits that met the stated goal. The simulation drives choices deterministically with zero model calls. It doesn't operate a real client.
+- `latencyMs` totals the timed simulations for each baseline and the HTTP round trips for the local model. It excludes model loading and includes cold calls. Input tokens include cached tokens. Missing usage totals, electricity costs and separate development usage are `null`. The offline provider charge is zero. Cost per success is undefined when no visit succeeds.
+- Prefer scripted actions for routine controls and local intent scoring for free-text goals. Consider a model at planning time only when it improves objective completion on representative visits. Save its choices for reuse.
+
 ## Development
 
 Run `npm test` for the clock, drivers, examples, scheduling, report and editor tests. To test the editor in Microsoft Edge, install Playwright in a separate development project. Set `PLAYWRIGHT_ROOT` to that project directory and run `node --import ./examples/register.mjs test/edge.mjs`. Test contexts are disposable.
