@@ -48,6 +48,8 @@ and an `actions` object keyed by action ID. Each action can declare the followin
 Each parameter or observation declares a `type` of `string`, `boolean`, `integer` or
 `number`. Strings need nonblank text. Numbers must be finite and integers must be safe.
 Use `choices` for a list of permitted values and inclusive `min` or `max` for numbers.
+Numeric observations can declare a `unit` such as `s`. Each reading must then provide
+that same unit. [Saved reports](reports.md) also check unit compatibility across readings.
 For example, a paused readback may allow `seconds` of zero while playback requires at least one.
 Omitted parameters, observations and captures allow no corresponding fields on a step.
 A new action or observation needs an actual driver implementation before the project advertises it.
