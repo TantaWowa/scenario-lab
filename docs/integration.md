@@ -101,7 +101,15 @@ A Node child can opt into `preload` from `lib/child.mjs` via `fork(entry, [], {e
 | `cold` | Relaunch with the existing session or signed-out state. Ignore the prior route. |
 | `resume` | Restore both session and a saved location, including domain state such as playhead. |
 
-Stop the old player, drain outstanding writes, detach observers and swap the entire user namespace, including cookies, databases, caches and queued offline data. Each client implements `open({profile,actor,device,mode,at,restart})` and returns observed `{profile,at,session,restored}`. Implement `capture` to persist local state and return `{profile,session,hasLocation}`. After a failed switch, release and reset the device. Inspect [the executable contract](../examples/device.mjs).
+Stop the old player, drain outstanding writes, detach observers and swap the entire user namespace, including cookies, databases, caches and queued offline data. Each client implements `open({profile,actor,device,mode,at,restart,visitId})` and returns observed `{profile,at,session,restored}`. Implement `capture` to persist local state and return `{profile,session,hasLocation}`. Both hooks can also report `actor`, `device` and `visitId`. A mismatch stops the switch. Release the device in `finally` and reset it after a failed switch.
+
+Keep the `visitId` from `open` or `changeUser` with each request when dispatching it. Before applying a reply, check its independently observed account alias and local profile. The ID expires at checkpoint or switch, even when returning to the same profile at the same time. A profile alone cannot confirm the signed-in account. See the [device example](../examples/device.mjs).
+
+```js
+const { visitId } = await pool.changeUser(visit)
+const reply = await client.readAccount()
+pool.assertCurrent({ visitId, actor: reply.actor, profile: reply.profile })
+```
 
 For Playwright, `browserSessions(browser,{origin,capacity:1})` uses one browser and isolated contexts. `await pool.changeUser(actor,device,at)` returns a page. `changeSystemTime(iso)` sets that context’s fixed browser time. Capacity bounds active pages. Parked contexts retain browser storage in memory and need `pool.close()`. Persist navigation separately if required. Use loopback services and disposable profiles. This helper alone does not isolate a network.
 

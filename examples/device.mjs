@@ -5,12 +5,12 @@ let current
 const pool = deviceSessions({
   async open({ profile, mode, at }) {
     const saved = store.get(profile)
-    current = { profile, session: saved?.session ?? false, route: mode === 'resume' ? saved?.route : undefined }
-    return { profile, at, session: current.session, restored: !!current.route }
+    current = { profile, actor: saved?.actor, route: mode === 'resume' ? saved?.route : undefined }
+    return { profile, at, session: !!current.actor, restored: !!current.route }
   },
   async capture() {
     store.set(current.profile, { ...current })
-    return { profile: current.profile, session: current.session, hasLocation: !!current.route }
+    return { profile: current.profile, actor: current.actor, session: !!current.actor, hasLocation: !!current.route }
   }
 })
 
@@ -21,9 +21,10 @@ for (const [actor, mode, date] of [
   ['ren', 'resume', 4]
 ]) {
   const at = new Date(Date.UTC(2027, 0, date, 10)).toISOString()
-  await pool.changeUser({ actor, device: 'phone', mode, at })
-  console.log(at, actor, mode, current.session ? 'returning' : 'welcome', current.route ?? 'home')
-  current.session = true
+  const { visitId } = await pool.changeUser({ actor, device: 'phone', mode, at })
+  console.log(at, actor, mode, current.actor ? 'returning' : 'welcome', current.route ?? 'home')
+  if (mode === 'new') current.actor = actor
+  pool.assertCurrent({ visitId, actor: current.actor, profile: current.profile })
   current.route = 'lesson-' + actor
 }
 await pool.checkpoint()

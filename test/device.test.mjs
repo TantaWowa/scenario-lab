@@ -80,6 +80,81 @@ test('a slow capture cannot overlap the next user', async () => {
   resolve()
   await capture
 })
+
+test('a response stays tied to its visit even when the same profile returns at the same time', async () => {
+  const app = fixture()
+  const firstVisit = await app.changeUser(first)
+  app.login()
+  const other = await app.changeUser({ ...first, actor: 'artist' })
+  assert.throws(() => app.assertCurrent(firstVisit), /Stale/)
+  const current = await app.changeUser({ ...first, mode: 'resume' })
+  assert.equal(current.profile, firstVisit.profile)
+  assert.throws(() => app.assertCurrent(firstVisit), /Stale/)
+  assert.throws(() => app.assertCurrent({ ...current, actor: other.actor }), /identity/)
+  assert.throws(() => app.assertCurrent({ ...current, profile: other.profile }), /identity/)
+  assert.throws(() => app.assertCurrent({ visitId: current.visitId, profile: current.profile }), /identity/)
+  app.assertCurrent(current)
+  const registry = await app.checkpoint()
+  assert.throws(() => app.assertCurrent(current), /Stale/)
+  assert.ok(registry.every((row) => !('visitId' in row)))
+})
+
+test('changing the input while the old profile saves cannot redirect a restore', async () => {
+  const app = fixture()
+  const original = await app.changeUser(first)
+  app.login()
+  await app.changeUser({ ...first, actor: 'artist' })
+  app.login()
+  const visit = { ...first, mode: 'resume' }
+  const pending = app.changeUser(visit)
+  visit.actor = 'artist'
+  assert.equal((await pending).profile, original.profile)
+})
+
+test('wrong account, device or visit in a hook fails even when the profile matches', async () => {
+  for (const wrong of [{ actor: 'artist' }, { device: 'tv' }, { visitId: 'previous' }]) {
+    const open = (request) => ({ ...request, session: false, restored: false })
+    const capture = (request) => ({ ...request, session: false, hasLocation: false, ...wrong })
+    const badOpen = deviceSessions({ open: (request) => ({ ...open(request), ...wrong }), capture })
+    await assert.rejects(badOpen.changeUser(first), /confirm/)
+    const badSave = deviceSessions({ open, capture })
+    const visit = await badSave.changeUser(first)
+    await assert.rejects(badSave.checkpoint(), /save/)
+    assert.throws(() => badSave.assertCurrent(visit), /Stale/)
+    await assert.rejects(badSave.changeUser(first), /failed switch/)
+  }
+})
+
+test('a profile-only adapter preserves offline work on one device when another signs out', async () => {
+  const storage = new Map()
+  let state
+  const hooks = {
+    open({ profile, at, mode }) {
+      state = storage.get(profile) ?? { profile, session: false, pending: [] }
+      if (mode !== 'resume') delete state.route
+      return { profile, at, session: state.session, restored: !!state.route }
+    },
+    capture() {
+      storage.set(state.profile, state)
+      return { profile: state.profile, session: state.session, hasLocation: !!state.route }
+    }
+  }
+  const app = deviceSessions(hooks)
+  const phone = await app.changeUser(first)
+  Object.assign(state, { session: true, route: 'lesson', pending: ['draft'] })
+  const tablet = await app.changeUser({ ...first, device: 'tablet' })
+  assert.deepEqual(state.pending, [])
+  assert.throws(() => app.assertCurrent({ ...tablet, profile: phone.profile }), /identity/)
+  state.session = true
+  await app.changeUser({ ...first, device: 'tablet', mode: 'cold' })
+  state.session = false
+  const restarted = deviceSessions({ ...hooks, registry: await app.checkpoint() })
+  await restarted.changeUser({ ...first, device: 'tablet', mode: 'cold' })
+  assert.equal(state.session, false)
+  await restarted.changeUser({ ...first, mode: 'resume' })
+  assert.deepEqual(state, { profile: phone.profile, session: true, route: 'lesson', pending: ['draft'] })
+})
+
 test('a long playback can skip intermediate samples while preserving the first threshold and exact last instant', async () => {
   for (const [seconds, maxSamples, expected] of [
     [5400, 3, [31, 2715.5, 5400]],
