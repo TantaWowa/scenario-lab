@@ -41,9 +41,9 @@ function evidence({ steps, coverage }) {
 const asset = (name) => new URL(name, import.meta.url)
 const source = (name) => readFile(asset(name), 'utf8')
 
-async function openingWeekend() {
-  const fixture = async name => JSON.parse(await source('../examples/' + name + '.json'))
-  const plan = planJourney(await fixture('definitions'), await fixture('capabilities'), { campaign: 'festival' })
+async function calendar(directory, campaign) {
+  const fixture = async name => JSON.parse(await source(directory + '/' + name + '.json'))
+  const plan = planJourney(await fixture('definitions'), await fixture('capabilities'), { campaign })
   const run = await runJourney(plan, festivalDriver())
   const dir = await mkdtemp(join(await realpath(tmpdir()), 'festival-'))
   try {
@@ -102,7 +102,8 @@ export async function buildSite(folder) {
     'cli.html': wrap('CLI reference · Scenario Lab',
       'Commands, flags, defaults, output files and exit codes for Scenario Lab simulations, journeys and reports.', await source('cli.html')),
     'replay.html': await renderReplay(run),
-    'people.html': await openingWeekend(),
+    'people.html': await calendar('../examples', 'festival'),
+    'club.html': await calendar('club', 'afterDark'),
     'summary.html': printable(summary, run),
     'evidence.html': evidence(progress)
   }

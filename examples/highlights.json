@@ -2,6 +2,11 @@
   "title": "Sky Festival",
   "caption": "Three days at the festival",
   "label": "Fictional fixture",
+  "groups": { "viewer": "Viewer", "editor": "Editor" },
+  "fields": {
+    "programme": { "path": "plan.params.film", "type": "string" },
+    "after": { "path": "step.facts.position.value", "type": "number", "unit": "s" }
+  },
   "first": "premiere/1/watch",
   "context": "The festival runs against a local fixture. The phone and TV are planned device profiles.",
   "coverage": "This recording contains fixture responses. No app was opened.",
