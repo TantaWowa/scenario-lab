@@ -1,0 +1,30 @@
+{
+  "project": "lantern",
+  "roles": ["viewer", "editor"],
+  "devices": ["phone", "tv", "desk"],
+  "actions": {
+    "publish": {
+      "roles": ["editor"],
+      "devices": ["desk"],
+      "routes": ["server-only"],
+      "parameters": { "film": { "type": "string", "required": true } },
+      "observations": { "published": { "type": "boolean" } }
+    },
+    "play": {
+      "roles": ["viewer"],
+      "devices": ["phone", "tv"],
+      "parameters": {
+        "film": { "type": "string", "required": true },
+        "seconds": { "type": "integer", "min": 1, "max": 7200, "required": true }
+      },
+      "observations": { "position": { "type": "number" } },
+      "captures": ["player"]
+    },
+    "browse": {
+      "roles": ["viewer"],
+      "parameters": { "topic": { "type": "string", "choices": ["sky", "craft"] } },
+      "observations": { "visible": { "type": "boolean" } },
+      "captures": ["shelf"]
+    }
+  }
+}

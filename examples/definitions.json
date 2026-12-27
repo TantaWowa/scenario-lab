@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "project": "lantern",
+  "personas": {
+    "commuter": {
+      "goal": "Browse short astronomy films on the way home.",
+      "interests": ["sky", "craft"],
+      "devices": ["phone", "tv"],
+      "route": "hybrid",
+      "habits": [
+        {
+          "action": "browse",
+          "time": "17:30",
+          "device": "phone",
+          "chance": 0.7,
+          "weekendChance": 0.2,
+          "params": { "topic": "sky" }
+        }
+      ]
+    },
+    "programmer": {
+      "goal": "Open the festival.",
+      "interests": ["sky"],
+      "devices": ["desk"],
+      "route": "server-only",
+      "habits": []
+    }
+  },
+  "scenarios": {
+    "premiere": {
+      "title": "Watch the festival premiere",
+      "actors": {
+        "host": { "persona": "programmer", "role": "editor", "name": "Max" },
+        "guest": { "persona": "commuter", "role": "viewer", "name": "Jo" }
+      },
+      "events": [
+        {
+          "id": "open",
+          "day": 1,
+          "time": "09:00",
+          "actor": "host",
+          "device": "desk",
+          "action": "publish",
+          "params": { "film": "comet" },
+          "expect": { "published": true }
+        },
+        {
+          "id": "watch",
+          "dependsOn": ["open"],
+          "day": 1,
+          "time": "19:00",
+          "actor": "guest",
+          "device": "tv",
+          "route": "client+server",
+          "action": "play",
+          "params": { "film": "comet", "seconds": 300 },
+          "expect": { "position": { "equals": 300, "tolerance": 1 } },
+          "captures": ["player"]
+        }
+      ]
+    },
+    "return": {
+      "title": "Check the shelf the next morning",
+      "actors": {
+        "reader": { "persona": "commuter", "role": "viewer" }
+      },
+      "events": [
+        {
+          "id": "check",
+          "day": 2,
+          "time": "08:15",
+          "actor": "reader",
+          "device": "phone",
+          "route": "client+server",
+          "action": "browse",
+          "params": { "topic": "sky" },
+          "expect": { "visible": { "not": false } },
+          "captures": ["shelf"]
+        }
+      ]
+    }
+  },
+  "campaigns": {
+    "festival": {
+      "title": "Opening weekend",
+      "startDate": "2028-02-28",
+      "days": 3,
+      "seed": 316,
+      "scenarios": [
+        { "scenario": "premiere", "day": 1, "bind": { "guest": "jo" } },
+        { "scenario": "return", "day": 1, "bind": { "reader": "jo" } }
+      ]
+    }
+  }
+}
