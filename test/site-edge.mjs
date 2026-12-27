@@ -50,8 +50,15 @@ try {
     for (const link of links) {
       const repo = 'https://github.com/TantaWowa/scenario-lab'
       if (link === repo || link === 'https://www.npmjs.com/package/@tantawowa/scenario-lab') continue
-      if (link.startsWith(repo + '/blob/main/')) await access(link.slice((repo + '/blob/main/').length))
-      else assert.ok(paths.has(link), link)
+      const prefix = repo + '/blob/main/'
+      if (link.startsWith(prefix)) {
+        const [file, anchor] = link.slice(prefix.length).split('#')
+        await access(file)
+        if (anchor) {
+          const headings = (await readFile(file, 'utf8')).split('\n').filter(line => /^#+ /.test(line))
+          assert.ok(headings.some(line => line.replace(/^#+ /, '').toLowerCase().replaceAll(' ', '-') === anchor), link)
+        }
+      } else assert.ok(paths.has(link), link)
     }
     await page.emulateMedia({ reducedMotion: width === 390 ? 'reduce' : 'no-preference' })
     await page.goto(base)
