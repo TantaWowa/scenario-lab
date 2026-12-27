@@ -27,6 +27,7 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   const read = (path) => readFile(join(cwd, path), 'utf8')
   await writeFile(join(cwd, 'package.json'), '{"private":true}\n')
   const [pack] = JSON.parse(run('npm', 'pack', checkout, '--json'))
+  if (process.env.SCENARIO_LAB_RELEASE_INTEGRITY) assert.equal(pack.integrity, process.env.SCENARIO_LAB_RELEASE_INTEGRITY)
   assert.ok(pack.files.some(({ path }) => path === 'LICENSE'))
   run('npm', 'install', '--save-dev', '--save-exact', './' + pack.filename)
   const manifest = await read('package.json')
