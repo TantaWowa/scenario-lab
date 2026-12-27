@@ -6,6 +6,9 @@
   "engines": {
     "node": ">=22.15.0"
   },
+  "bin": {
+    "scenario-lab": "lab.mjs"
+  },
   "exports": {
     ".": "./index.mjs",
     "./web": "./lib/web.mjs",
@@ -28,13 +31,32 @@
     "build:site": "node site/build.mjs"
   },
   "license": "MIT",
-  "repository": "github:TantaWowa/scenario-lab",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TantaWowa/scenario-lab.git"
+  },
   "files": [
-    "*.mjs",
-    "lib",
-    "web",
-    "replay",
-    "docs",
-    "examples"
+    "audit.mjs",
+    "engine.mjs",
+    "export-replay.mjs",
+    "index.mjs",
+    "kernel.mjs",
+    "lab.mjs",
+    "policy.mjs",
+    "scenario.mjs",
+    "studio.mjs",
+    "lib/*.mjs",
+    "lib/node-clock.cjs",
+    "web/*.css",
+    "web/*.html",
+    "web/*.js",
+    "replay/*.css",
+    "replay/*.html",
+    "replay/*.js",
+    "replay/check.mjs",
+    "docs/*.md",
+    "examples/*.mjs",
+    "examples/definitions.json",
+    "examples/capabilities.json"
   ]
 }
