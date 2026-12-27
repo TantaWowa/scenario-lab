@@ -42,6 +42,17 @@ try {
     await page.locator('.metric .number').first().textContent(),
     totals.visits.toLocaleString('en-US')
   )
+  const checkActivity = async (day) => {
+    for (const id of ['v01', 'a01']) {
+      const events = ledger.events.filter((e) => e.player === id && e.day <= day)
+      const row = page.locator('#tile-' + id)
+      assert.equal(await row.locator('.last-device').textContent(), events.at(-1)?.device || '—')
+      assert.equal(await row.locator('.last-event').textContent(), events.at(-1)?.summary || 'No events yet')
+      assert.equal(await row.locator('.volume').textContent(), events.length.toLocaleString('en-US'))
+      assert.equal(Boolean(await row.locator('path').getAttribute('d')), events.length > 0)
+    }
+  }
+  await checkActivity(meta.days)
   await page.click('#checks')
   assert.equal(await page.locator('#dialog .status').count(), ledger.checks.length)
   await page.keyboard.press('Escape')
@@ -54,6 +65,7 @@ try {
     await page.keyboard.press('Escape')
   }
   await page.click('#restart')
+  await checkActivity(Math.min(meta.turnDays, meta.days))
   assert.equal(await page.textContent('#day'), 'Day ' + Math.min(meta.turnDays, meta.days) + ' / ' + meta.days)
   await page.click('#next')
   assert.equal(

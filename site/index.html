@@ -7,14 +7,30 @@
       <a href="#demo">Explore the example <span aria-hidden="true">↓</span></a>
     </div>
   </div>
-  <aside class="trace" aria-label="Example test result">
-    <div class="bar"><h2>Playback sync</h2><span>SQLite check</span></div>
-    <ol>
-      <li><time datetime="2027-01-02">Jan 02</time>Phone saves offline <b>1:40</b></li>
-      <li><time datetime="2027-01-03">Jan 03</time>Web saves progress <b>5:00</b></li>
-      <li><time datetime="2027-01-04">Jan 04</time>Phone sends prior save <b>1:40</b></li>
-    </ol>
-    <a href="#readback"><span aria-hidden="true">✓</span> Stored position after sync <b>5:00</b></a>
+  <aside class="trace" aria-label="Five days of simulated activity">
+    <div class="bar">
+      <div><h2>Playback sync</h2><small id="clock">3 test bots · 5 simulated days</small></div>
+      <div id="transport" hidden>
+        <button id="restart" aria-label="Restart animation" title="Restart animation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 .7 6"/></svg>
+        </button>
+        <button id="toggle" aria-label="Pause animation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h4v16H7zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </div>
+    </div>
+    <template id="lane">
+      <div class="lane">
+        <strong></strong>
+        <div class="track" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v4M10.5 3h3M2 12v4m20-4v4M9 12v3m6-3v3"/><rect x="5" y="7" width="14" height="13" rx="3"/></svg>
+        </div>
+        <div><b></b><small></small></div>
+      </div>
+    </template>
+    <div id="lanes"></div>
+    <div id="moment">Jo’s phone sends an older update after reconnecting. Playback stays at 5:00.</div>
+    <a href="#readback">Check the stored position in SQLite <span aria-hidden="true">↓</span></a>
   </aside>
 </section>
 
@@ -51,6 +67,9 @@
     <noscript>Enable JavaScript to filter events by user and date. You can still read the simulation report and the results table below.</noscript>
     <div class="timeline">
       <div class="when">
+        <button id="advance" aria-label="Play timeline" title="Play timeline" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8Z"/></svg>
+        </button>
         <button id="back" aria-label="Previous day">‹</button>
         <div><strong id="date"></strong><small id="day"></small></div>
         <button id="forward" aria-label="Next day">›</button>

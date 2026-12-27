@@ -11,8 +11,8 @@
 <body>
 <header>
   <div class="brand">
-    <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#1a302a"/><path d="M9 15q0-3 2.5-3l13 8-13 8Q9 28 9 25Z" fill="#c6f36d"/><path d="M21 12l12 8-12 8M16 12l12 8-12 8" stroke="#c6f36d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <h1>Scenario Lab</h1><span class="product">Replay</span>
+    <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="8" fill="#102f35"/><path d="M9 15q0-3 2.5-3l13 8-13 8Q9 28 9 25Z" fill="#7fefd1"/><path d="M21 12l12 8-12 8M16 12l12 8-12 8" stroke="#7fefd1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <h1>Scenario Lab</h1><span class="module">Replay</span><span class="product">Replay</span>
   </div>
   <div class="top-actions">
     <span class="mode"><span data-icon="flask"></span> <span id="mode">Simulation</span></span>
@@ -53,7 +53,7 @@
   <div id="workspace">
     <section id="board">
       <nav id="tabs" aria-label="Inspect the simulation">
-        <button data-tab="players">Players <span id="people"></span></button>
+        <button data-tab="players">Test users <span id="people"></span></button>
         <button data-tab="calendar">Timeline</button>
         <button data-tab="changes">Changes</button>
         <button data-tab="events">Events</button>
@@ -61,9 +61,9 @@
       </nav>
       <section id="players">
         <div class="section-head"><h2 id="viewer-title">Viewers</h2><span id="presence"></span></div>
-        <div class="grid" id="viewers"></div>
+        <div class="roster" id="viewers"></div>
         <div class="section-head"><h2 id="admin-title">Administrators</h2><button id="recent-change"></button></div>
-        <div class="grid" id="admins"></div>
+        <div class="roster" id="admins"></div>
       </section>
       <section id="calendar" class="page" hidden>
         <div class="section-head"><button id="month-back" data-icon="prev" aria-label="Previous month"></button><h2 id="month-label"></h2><button id="month-next" data-icon="next" aria-label="Next month"></button></div>
@@ -80,7 +80,7 @@
       </section>
       <section id="events" class="page" hidden>
         <button id="clear-date" class="pill" hidden></button><div class="filters">
-          <input id="search" type="search" placeholder="Find a player, device, title…" aria-label="Find activity">
+          <input id="search" type="search" placeholder="Find a user, device or title…" aria-label="Find activity">
           <select id="group" aria-label="Filter activity">
             <option value="all">All activity</option><option value="watch">Playback</option>
             <option value="session">Sessions</option><option value="library">Library</option>
@@ -97,8 +97,8 @@
       </section>
       <section id="report" class="page" hidden></section>
     </section>
-    <aside id="detail" aria-label="Player details">
-      <div class="section-head"><h2>Player profile</h2><button id="close-profile" aria-label="Close profile" data-icon="close"></button><span class="profile-id"></span></div>
+    <aside id="detail" aria-label="Test user details">
+      <div class="section-head"><h2>User details</h2><button id="close-profile" aria-label="Close profile" data-icon="close"></button><span class="profile-id"></span></div>
       <div id="profile"></div>
       <div id="personal"></div>
       <div class="section-head"><h2>Recent activity</h2><button id="only-player">Full log <span data-icon="arrow"></span></button></div>

@@ -36,13 +36,13 @@ const names = {
   choices: 'Required action',
   checkpoints: 'Capture or note',
   goals: 'Expectation',
-  generate: 'Generate people',
+  generate: 'Generate test users',
   content: 'Catalogue title'
 }
 
 function profile(p) {
   const admin = p.role === 'admin'
-  return `<div class="row">${avatar(plan.scenario.players.indexOf(p))}<div><h2>${esc(p.name)}</h2><p>${esc(p.id)} · ${admin ? 'Administrator' : 'User'}</p></div></div>
+  return `<div class="row"><div><h2>${esc(p.name)}</h2><p>${esc(p.id)} · ${admin ? 'Administrator' : 'User'}</p></div></div>
     <div class="form">${field('Name', 'name', p.name, 'text', 'required maxlength="80"')}
       ${admin ? field('Role', 'persona', p.persona) : select('Routine', 'persona', p.persona, opts(Object.keys(plan.scenario.routines)))}
       ${textField('Goal · used by the intent model', 'goal', p.goal)}
@@ -51,7 +51,7 @@ function profile(p) {
       ${projectInfo().profile ? textField(projectInfo().profile[1], projectInfo().profile[0], p[projectInfo().profile[0]] ?? '') : ''}
     </div>
     <fieldset>${admin ? '<p>Schedule changes on the Calendar tab. Administrators use Web.</p>' : routineFields(p)}</fieldset>
-    <div class="actions row"><button id="remove-person" class="danger">Remove person</button><button data-person-run="${esc(p.id)}" class="outline" ${admin ? 'hidden' : ''}>Run alone →</button></div>`
+    <div class="actions row"><button id="remove-person" class="danger">Remove user</button><button data-person-run="${esc(p.id)}" class="outline" ${admin ? 'hidden' : ''}>Run for this user →</button></div>`
 }
 function routineFields(p) {
   const r = plan.scenario.routines[p.persona]
@@ -89,11 +89,11 @@ function actionFields(row) {
   const play = row.action && ['play', 'resume', 'offline'].includes(row.action)
   return (
     when(row) +
-    select('Person', 'player', player, userOptions('viewer')) +
+    select('Test user', 'player', player, userOptions('viewer')) +
     select('Action', 'action', rest ? 'rest' : row.action, [
       ['', 'Visit · let the model decide'],
       ...opts(actions()),
-      ['rest', 'Stay away']
+      ['rest', 'Skip visit']
     ]) +
     (rest
       ? ''
@@ -118,7 +118,7 @@ function actionFields(row) {
               ['signout', 'Sign out'],
               ['', 'Let the model decide']
             ]))) +
-    '<p class="span">One required action per person per date. The run stops if the action is unavailable.</p>'
+    '<p class="span">One required action per user per date. The run stops if the action is unavailable.</p>'
   )
 }
 
@@ -157,8 +157,8 @@ function editFields(section, row) {
   if (section === 'editorial') return adminFields(row)
   if (section === 'generate')
     return (
-      num('How many new people?', 'count', 1, 1, 200 - plan.scenario.players.length) +
-      '<p class="span">Sample devices, interests and routines from this roster using the current seed. Edit any person afterwards.</p>'
+      num('Number of test users', 'count', 1, 1, 200 - plan.scenario.players.length) +
+      '<p class="span">Sample devices, interests and routines from this roster using the current seed. You can edit individual users after generation.</p>'
     )
   if (section === 'content')
     return (
@@ -174,7 +174,7 @@ function editFields(section, row) {
   const goal = section === 'goals'
   return (
     textField(goal ? 'Expectation' : 'Label', 'title', row.title, true) +
-    select('Person', 'player', row.player, [['', 'Anyone'], ...userOptions()]) +
+    select('Test user', 'player', row.player, [['', 'Anyone'], ...userOptions()]) +
     select('Event', 'kind', row.kind, [...(goal ? [] : [['', 'First event on date']]), ...opts(outcomes())]) +
     (goal
       ? num('Minimum', 'min', row.min ?? 1, 0, 1000000) +
@@ -254,7 +254,7 @@ function dialog(section, index = -1) {
           section === 'choices' &&
           rows.some((a, i) => i !== index && a.day === row.day && a.player === row.player)
         )
-          throw Error('That person already has an action on this date.')
+          throw Error('That user already has an action on this date.')
         if (section === 'content') row.id = existing.id
         if (existing) rows[index] = row
         else rows.push(row)

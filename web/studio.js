@@ -6,7 +6,7 @@ let plan,
   selected,
   editing = false
 const countLabel = (n, unit, plural = unit + 's') => n + ' ' + (n === 1 ? unit : plural)
-const peopleCount = (n) => countLabel(n, 'person', 'people')
+const peopleCount = (n) => countLabel(n, 'user')
 const screens = { setup, people, schedule, goals, runs: reports, json }
 const path = (id, file) => '/reports/' + encodeURIComponent(id) + '/' + file
 const tag = (k, v) => `<div><b>${esc(v)}</b><span>${esc(k)}</span></div>`
@@ -74,16 +74,23 @@ function setup(chosen) {
     ) ??
     available[0]
   const all = plan.scenario.players
-  const admins = all.filter((p) => p.role === 'admin')
   const active = plan.scope === 'all' ? all : [actor(plan.scope)]
-  const count = active.filter((p) => p.devices.length > 1).length
-  const solo = plan.scope !== 'all'
+  const admins = active.filter((user) => user.role === 'admin').length
+  const multiple = active.filter((p) => p.devices.length > 1).length
+  const coverage = plan.scope === 'all'
+    ? [
+        peopleCount(active.length - admins),
+        admins ? countLabel(admins, 'admin') : '',
+        multiple + ' on multiple devices'
+      ].filter(Boolean).join(' · ')
+    : 'Only ' + active[0].name + ' will run. Admin changes are excluded.'
+  const devices = [...new Set(active.flatMap((user) => user.devices))]
   $('screen').innerHTML = `<div class="layout"><section class="panel">
     <div class="row"><h2>Run settings</h2><button class="link" id="reset">Reset template</button></div>
     <form id="setup" class="form">
       ${textField('Scenario name', 'title', plan.title, true)}
-      ${select('Participants', 'scope', plan.scope, [['all', 'Everyone · ' + peopleCount(all.length)], ...userOptions('viewer')])}
-      ${select('Decisions', 'model', plan.model, [
+      ${select('Test users', 'scope', plan.scope, [['all', 'Everyone · ' + peopleCount(all.length)], ...userOptions('viewer')])}
+      ${select('Action selection', 'model', plan.model, [
         ['intent', 'Local intent model'],
         ['weighted', 'Weighted rules']
       ])}
@@ -91,7 +98,7 @@ function setup(chosen) {
       ${num('Days to simulate', 'days', plan.days, 1, 3660)}
       ${num('Days per turn', 'turnDays', plan.turnDays, 1, 31)}
       ${num('Random seed', 'seed', plan.seed, 1, 4294967295)}
-      <div class="row span links"><span class="sub">Quick duration</span>
+      <div class="row span links"><span class="sub">Duration presets</span>
         ${[
           [7, 'Week'],
           [31, 'Month'],
@@ -105,15 +112,23 @@ function setup(chosen) {
       </fieldset>
     </form>
   </section><aside class="stack">
-  ${r ? latest(r) : `<section class="panel latest"><div class="overline">First run</div><h2>Start from a clean state</h2><p>Run the simulation for an interactive replay, a printable summary and CSV exports. Every run starts over with the selected seed.</p></section>`}
-  <section class="panel"><div class="row"><h2>${solo ? 'Solo run' : 'Your cast'}</h2>${go('Edit people', 'people')}</div>
-  <div class="team">${active
-    .slice(0, 20)
-    .map((p) => avatar(all.indexOf(p)))
-    .join('')}</div>
-  <h3>${solo ? esc(active[0].name) : countLabel(all.length - admins.length, 'user') + (admins.length ? ' · ' + countLabel(admins.length, 'admin') : '')}</h3>
-  <p>${solo ? 'Only this user and their actions run. Admin changes are excluded.' : peopleCount(count) + (count === 1 ? ' uses' : ' use') + ' multiple devices. ' + (plan.model === 'intent' ? 'Personal goals influence eligible actions.' : 'Routine weights determine each action.')}</p>
-  <fieldset><div class="row"><h3>Calendar</h3>${go('Edit dates', 'schedule')}</div><p id="scheduled"></p></fieldset>
+  ${r ? latest(r) : ''}
+  <section class="panel plan-summary">
+    <div class="overline">Simulation plan · UTC</div>
+    <h2 id="scheduled"></h2>
+    <div class="stats" id="plan-stats"></div>
+  </section>
+  <section class="panel coverage">
+    <div class="row"><h2>Test coverage</h2>${go('Edit users', 'people')}</div>
+    <p>${esc(coverage)}</p>
+    <p>${esc(devices.join(' · '))}</p>
+    <fieldset><div class="row"><h3>Schedule</h3>${go('Edit calendar', 'schedule')}</div>
+      <p>${plan.model === 'intent' ? 'User goals influence which actions the model selects.' : 'The model selects actions using routine weights.'} Required actions override routines.</p>
+    </fieldset>
+    <fieldset><div class="row"><h3>Verification</h3>${go('Edit checks', 'goals')}</div>
+      <p id="captures-planned"></p>
+      <p>Each simulation starts with the selected seed and produces a replay, a printable report and CSV files.</p>
+    </fieldset>
   </section>
   </aside></div>`
   if ($('select-report')) $('select-report').onchange = (e) => setup(e.target.value)
@@ -134,17 +149,24 @@ function setup(chosen) {
 }
 const dayOf = (e) => e.day ?? dayAt(e.date)
 function calendarCount() {
-  const n = plan.choices.filter(
-    (c) => c.day <= plan.days && (plan.scope === 'all' || c.player === plan.scope)
-  ).length
-  const admins = plan.scope === 'all' ? plan.scenario.editorial.filter((c) => dayOf(c) <= plan.days).length : 0
-  $('scheduled').textContent =
-    pretty(1) +
-    ' – ' +
-    pretty(plan.days) +
-    ' · ' +
-    countLabel(n, 'required action') +
-    (admins ? ' · ' + countLabel(admins, 'admin change') : '')
+  const included = (row) =>
+    (plan.scope === 'all' || !row.player || row.player === plan.scope) &&
+    (row.day == null || row.day <= plan.days)
+  const required = plan.choices.filter(included).length
+  const changes = plan.scope === 'all'
+    ? plan.scenario.editorial.map(dayOf).filter((day) => day >= 1 && day <= plan.days).length
+    : 0
+  const checks = plan.goals.filter(included).length
+  const captures = plan.checkpoints.filter(included).length
+  const date = (day) => new Date(dateAt(day)).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
+  })
+  $('scheduled').textContent = date(1) + (plan.days > 1 ? ' – ' + date(plan.days) : '')
+  $('plan-stats').innerHTML =
+    tag('Required actions', required) + tag('Admin changes', changes) + tag('Expectations', checks)
+  $('captures-planned').textContent =
+    countLabel(captures, 'capture or note', 'captures or notes') +
+    ' planned. App screenshots and video require a test driver.'
 }
 function latest(r) {
   const available = runs.filter((item) => item.project === r.project)
@@ -154,7 +176,7 @@ function latest(r) {
       : ''
   return `<section class="panel latest"><div class="row"><span class="overline">Saved report</span>${badge(r)}</div>${picker}
     <h2>${esc(r.title)}</h2><p>${countLabel(r.days, 'day')} · ${peopleCount(r.players)} · ${number(r.events)} event${r.events === 1 ? '' : 's'}</p>
-    <div class="stats">${stats(r)}</div><div class="row">${link(r, 'replay.html', icon('play') + ' Replay', 'lime')}${link(r, 'summary.html', 'Summary ' + icon('arrow'), 'plain')}</div>${r.observed ? `<a class="proof" target="_blank" rel="noopener" href="${path(r.id, 'observed.html')}">${icon('flask')} Local app results ${icon('arrow')}</a>` : ''}</section>`
+    <div class="stats">${stats(r)}</div><div class="row">${link(r, 'replay.html', icon('play') + ' Replay', 'mint')}${link(r, 'summary.html', 'Summary ' + icon('arrow'), 'plain')}</div>${r.observed ? `<a class="proof" target="_blank" rel="noopener" href="${path(r.id, 'observed.html')}">${icon('flask')} Local app results ${icon('arrow')}</a>` : ''}</section>`
 }
 function stats(r) {
   const t = r.totals
@@ -172,8 +194,8 @@ function badge(r) {
 }
 function people() {
   $('screen').innerHTML =
-    `<div class="layout people-layout"><section class="panel"><div class="row"><h2>People</h2>${action('+ Generate', 'generate')}</div>
-  <input type="search" id="filter" placeholder="Find a name, routine or device" aria-label="Filter people">
+    `<div class="layout people-layout"><section class="panel"><div class="row"><h2>Test users</h2>${action('+ Generate', 'generate')}</div>
+  <input type="search" id="filter" placeholder="Find a name, routine or device" aria-label="Filter test users">
   <div class="items" id="list"></div></section><section class="panel" id="profile"></section></div>`
   $('filter').oninput = roster
   roster()
@@ -183,11 +205,11 @@ function roster() {
   const q = $('filter').value.toLowerCase()
   $('list').innerHTML =
     plan.scenario.players
-      .map((p, i) =>
+      .map((p) =>
         ![p.name, p.id, p.persona, ...p.devices].join(' ').toLowerCase().includes(q)
           ? ''
           : `<button class="item row" aria-pressed="${selected === p.id}" data-person="${esc(p.id)}">
-  ${avatar(i)}<span class="item-text"><strong>${esc(p.name)}</strong><span class="sub">${esc(p.persona)}</span></span><span class="sub">${esc(p.id)}</span></button>`
+  <span class="item-text"><strong>${esc(p.name)}</strong><span class="sub">${esc([p.persona, ...p.devices].join(' · '))}</span></span><span class="identifier">${esc(p.id)}</span></button>`
       )
       .join('') || '<p>No matches</p>'
 }
@@ -201,7 +223,7 @@ function showProfile() {
         list.some((c) => c.player === selected)
       )
     )
-      return message('Remove this person’s calendar entries and checks first.', true)
+      return message('Remove this user’s calendar entries and checks first.', true)
     if (p.role === 'viewer' && userOptions('viewer').length === 1)
       return message('Keep at least one user.', true)
     if (!confirm('Remove ' + p.name + '?')) return
@@ -225,7 +247,7 @@ function schedule() {
   const rows = combined.map(({ e, i, admin }) => {
     const title = [
       actor(e.player)?.name,
-      admin ? e.kind : e.attendance === 'rest' ? 'Rest' : e.action || 'Visit',
+      admin ? e.kind : e.attendance === 'rest' ? 'Skip visit' : e.action || 'Visit',
       e.device
     ]
       .filter(Boolean)
@@ -384,7 +406,7 @@ async function run(scope) {
         ' events for ' +
         r.players +
         ' ' +
-        (r.players === 1 ? 'person' : 'people') +
+        (r.players === 1 ? 'user' : 'users') +
         '. ' +
         (r.checks === r.passed
           ? 'All checks passed.'

@@ -8,13 +8,13 @@
   font:
     15px/1.5 system-ui,
     sans-serif;
-  color: #132e2b;
-  background: #f4f6f1;
-  --ink: #123e35;
-  --gray: #566c66;
-  --rule: #dbe4dd;
-  --lime: #ddff83;
-  --tone: #20795d;
+  color: #132f35;
+  background: #f4f7f9;
+  --ink: #132f35;
+  --gray: #475d65;
+  --rule: #d7e1e3;
+  --mint: #7fefd1;
+  --tone: #006e61;
 }
 body,
 h1,
@@ -82,9 +82,9 @@ p,
   font-size: 12px;
   font-weight: 670;
   padding: 5px 11px;
-  border-radius: 30px;
+  border-radius: 5px;
   color: #145438;
-  background: #e0f3df;
+  background: #e3f5f1;
 }
 #mode.server {
   color: #764519;
@@ -99,7 +99,7 @@ select {
   font: inherit;
   cursor: pointer;
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: 5px;
   padding: 9px 13px;
   background: #fff;
   color: var(--ink);
@@ -109,20 +109,20 @@ select {
 button:hover,
 select:hover {
   border-color: #44836c;
-  background: #f1f9e9;
+  background: #edf7f5;
 }
 :focus-visible {
   outline: 3px solid #d48745;
   outline-offset: 3px;
 }
 button[aria-pressed='true'] {
-  border-color: #1d674f;
-  background: #e9f9d8;
-  box-shadow: inset 0 0 0 1px #1d674f;
+  border-color: #006e61;
+  background: #e3f5f1;
+  box-shadow: inset 0 0 0 1px #006e61;
 }
 #playAll,
 #play {
-  color: var(--lime);
+  color: var(--mint);
   background: var(--ink);
   border: none;
   white-space: nowrap;
@@ -147,7 +147,7 @@ button[aria-pressed='true'] {
 .panel {
   background: white;
   border: 1px solid var(--rule);
-  border-radius: 21px;
+  border-radius: 5px;
   padding: 21px;
   min-width: 0;
 }
@@ -228,8 +228,8 @@ select {
   font-size: 13px;
 }
 select:not(:has(option:first-child:checked)) {
-  border-color: #1d674f;
-  background: #e9f9d8;
+  border-color: #006e61;
+  background: #e3f5f1;
 }
 .days {
   position: relative;
@@ -351,8 +351,8 @@ main {
   gap: 8px;
   margin-top: 14px;
   padding: 10px 12px;
-  background: #f4f6f1;
-  border-radius: 11px;
+  background: #f4f7f9;
+  border-radius: 5px;
 }
 #readings b {
   display: block;
@@ -373,7 +373,7 @@ p:empty {
 .media {
   width: 100%;
   background: #0e2b27;
-  border-radius: 15px;
+  border-radius: 8px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -539,7 +539,7 @@ footer p:last-child {
   }
   .panel {
     width: 100%;
-    border-radius: 16px;
+    border-radius: 8px;
   }
   #list {
     max-height: 230px;

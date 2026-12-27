@@ -43,18 +43,31 @@ a.primary { color: white; background: var(--green) }
 a.primary:hover { background: var(--ink); text-decoration: none }
 .primary span { font-size: 1.2em; line-height: 1 }
 
-.trace { padding: 26px 30px; border-radius: 12px; background: var(--ink); color: white }
-.trace h2 { font-size: 1.2rem }
-.trace .bar span, .trace time, .trace b { font: .88rem var(--mono); color: #b6d3d7 }
-.trace ol { margin: 22px 0; padding: 0; list-style: none }
-.trace li, .trace a { display: flex; align-items: center; gap: 14px; font-size: .98rem }
-.trace li { position: relative; padding: 11px 0 }
-.trace li::before { content: ''; border: 2px solid var(--mint); width: 6px; height: 6px; border-radius: 50%; flex: none }
-.trace li:not(:last-child)::after { content: ''; position: absolute; top: calc(50% + 5px); left: 4px; height: calc(100% - 10px); border-left: 1px solid #68928d }
-.trace time { white-space: nowrap }
-.trace b { margin-left: auto; color: inherit; font-size: 1rem }
-.trace a { color: var(--mint); padding-top: 20px; border-top: 1px solid #486065 }
-.trace a:focus-visible { outline-color: var(--mint) }
+.trace { padding: 24px 26px; border-radius: 10px; background: var(--ink); color: white; font-variant-numeric: tabular-nums }
+.trace h2 { font-size: 1.24rem }
+.trace small { display: block; margin-top: 4px; color: #bdd1d6; font-size: .81rem }
+.trace :focus-visible { outline-color: var(--mint) }
+.trace svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; fill: none }
+#transport:not([hidden]) { display: flex; gap: 7px }
+#transport button { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; border: 1px solid #648185; color: white }
+#transport #toggle { background: var(--mint); color: var(--ink); border-color: transparent }
+.trace button:hover { background: #34535b }
+#transport #toggle:hover { background: white }
+#lanes { margin-top: 18px; font-size: .87rem }
+.lane { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) 6rem; column-gap: 10px; align-items: center; min-height: 54px; border-top: 1px solid #314f56 }
+.lane strong, .lane b { font-weight: 580 }
+.lane small { margin: 2px 0 0 }
+.lane > :last-child { text-align: right }
+.lane:first-child { min-height: 36px; color: #bdd1d6; font: .75rem var(--mono) }
+.lane:first-child div { display: flex; justify-content: space-between }
+.lane button { color: inherit; width: 20%; height: 30px; border-radius: 4px }
+.lane button[aria-current] { color: var(--ink); background: var(--mint); font-weight: 700 }
+.track { position: relative; height: 2px; background: linear-gradient(to right, var(--mint) var(--progress), #547177 var(--progress)) }
+.track::before { content: ""; position: absolute; inset: -2px 0; background: radial-gradient(circle, #a3c1c7 2px, transparent 3px) 0 0 / 20% 100% }
+.track svg { position: absolute; top: 50%; left: clamp(12px, var(--progress), 100% - 12px); transform: translate(-50%, -50%); width: 27px; height: 27px; padding: 1px; color: var(--mint); background: var(--ink) }
+#moment { display: grid; margin: 12px 0 6px; padding-top: 14px; border-top: 1px solid #486065; font-size: .94rem; line-height: 1.45 }
+#moment span { grid-area: 1 / 1 }
+.trace a { color: var(--mint); font-size: .85rem }
 .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5%; padding: 32px 0; border-block: 1px solid var(--line) }
 .features h2 { font-size: 1.24rem; margin-bottom: 10px }
 .features a { font-weight: 680 }
@@ -74,12 +87,16 @@ a.primary:hover { background: var(--ink); text-decoration: none }
 .console a { color: white }
 .console a.play { background: var(--mint); padding: 11px 17px; color: var(--ink) }
 .play span { font-size: .85em }
-.timeline { display: grid; grid-template-columns: 202px 1fr; align-items: center; gap: 34px; margin-top: 19px }
+.timeline { display: grid; grid-template-columns: 255px 1fr; align-items: center; gap: 34px; margin-top: 19px }
 .when { justify-content: space-between; text-align: center }
+#advance[hidden] { display: none }
+#advance { color: var(--ink); background: var(--mint); border: none }
+#advance:hover { background: white }
+#advance svg { fill: currentColor; width: 21px; height: 21px }
 .when strong { font-size: 1.3rem; letter-spacing: -.035em }
 .when small { display: block; margin-top: 4px; font-size: .82rem; color: #ccdbd1 }
 .when button, .changes button { display: grid; place-items: center; height: 40px; width: 40px; border-radius: 6px; border: 1px solid #648185; color: white; font: 1.85rem/1 Arial, sans-serif }
-.when button:enabled:hover { background: #35585f }
+.when button:enabled:not(#advance):hover { background: #35585f }
 .plot { position: relative; height: 50px }
 #chart, #seek { width: 100%; height: 100%; display: block }
 #chart { fill: #71969c }
@@ -101,7 +118,7 @@ a.primary:hover { background: var(--ink); text-decoration: none }
 .changes { gap: 6px }
 .changes button { font-size: 1.1rem; color: var(--ink); border-color: var(--line) }
 #stats, .table p, .next p { font-size: .89rem; margin-top: 5px }
-.log { margin: 16px 0 8px; max-height: 254px; overflow: auto; padding-inline: 4px }
+.log { margin: 16px 0 8px; height: 254px; overflow: auto; padding-inline: 4px }
 .log details { border-top: 1px solid var(--line) }
 .log summary { display: flex; align-items: flex-start; padding: 15px 0; gap: 18px; cursor: pointer; list-style: none }
 .log summary::after { margin-left: auto; color: var(--green); content: '+'; font-weight: 600 }
@@ -130,14 +147,14 @@ footer .brand { font-size: 1rem }
 @media (max-width: 1000px) {
   .hero, .readback { grid-template-columns: 1.1fr 1fr; gap: 4% }
   .trace { padding: 22px 18px }
-  .trace li, .trace a { font-size: .92rem; gap: 8px }
+  .lane { grid-template-columns: 4rem minmax(0, 1fr) 5.4rem; gap: 6px }
   .cast, .feed { padding: 22px 18px }
   .inspector { grid-template-columns: 44% 1fr }
   .log summary { gap: 12px }
   .features { gap: 3% }
   .features h2 { font-size: 1.1rem }
   .actions { gap: 14px }
-  .timeline { grid-template-columns: 184px 1fr; gap: 24px }
+  .timeline { grid-template-columns: 236px 1fr; gap: 24px }
   #people button { font-size: .8rem; padding-inline: 3px }
 }
 @media (max-width: 760px) {
@@ -161,6 +178,7 @@ footer .brand { font-size: 1rem }
   .timeline, .inspector, .readback { grid-template-columns: minmax(0, 1fr); gap: 0 }
   .timeline { margin-top: 15px; border-top: 1px solid #476355; padding-top: 12px }
   .when strong { font-size: 1.06rem }
+  .when button { width: 36px; height: 36px }
   .when small { display: inline; margin-left: 8px }
   .plot { height: 42px; margin-top: 6px }
   #seek::-webkit-slider-thumb { height: 44px }
@@ -188,7 +206,9 @@ footer .brand { font-size: 1rem }
 @media (max-width: 400px) {
   .trace { padding-inline: 14px }
   .trace h2 { font-size: 1rem }
-  .trace li, .trace a, .trace time, .trace b { font-size: .82rem }
+  #lanes, .trace small, .trace a { font-size: .76rem }
+  .lane { grid-template-columns: 3.4rem minmax(0, 1fr) 4.8rem; gap: 4px }
+  #moment { font-size: .85rem }
   .mast nav, .actions, .console .actions { gap: 11px; font-size: .83rem }
   .console { padding-inline: 12px }
   #totals { font-size: .77rem }
@@ -230,7 +250,7 @@ p code, dd code, li code, kbd { color: var(--ink); background: #edf3f4; padding:
   .guide nav { grid-template-columns: 1fr 1fr }
 }
 @media (scripting: none) {
-  .timeline, .inspector, .table p, .console a.play { display: none }
+  .timeline, .inspector, .table p, .console a.play, #transport, #lanes { display: none }
   .console { border-radius: 10px }
   noscript { display: block; margin-top: 12px }
 }

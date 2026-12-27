@@ -1,11 +1,25 @@
 'use strict'
 const $ = (id) => document.getElementById(id)
-const { people, daily, events, receipts } = JSON.parse($('club').textContent)
+const { people, daily, events, receipts, preview } = JSON.parse($('club').textContent)
 const byId = new Map(people.map((person) => [person.id, person]))
 const max = Math.max(...daily.map((row) => row.events))
 const time = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
 let person = people[0]
 let day = 4
+let timer
+
+function playback(button, playing, target) {
+  const label = (playing ? 'Pause ' : 'Play ') + target
+  button.setAttribute('aria-label', label)
+  button.title = label
+  button.querySelector('path').setAttribute('d', playing ? 'M7 4h4v16H7zM14 4h4v16h-4z' : 'M7 4l13 8-13 8Z')
+}
+
+function pauseTimeline() {
+  clearInterval(timer)
+  timer = undefined
+  playback($('advance'), false, 'timeline')
+}
 
 function element(tag, text) {
   const node = document.createElement(tag)
@@ -33,7 +47,8 @@ function active(direction) {
     if (events.some((row) => row.day === index && (!person || row.player === person.id))) return index
 }
 
-function show(nextDay) {
+function show(nextDay, auto = false) {
+  if (!auto || nextDay === daily.length) pauseTimeline()
   day = nextDay
   const selected = daily[day - 1]
   const date = new Date(selected.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
@@ -106,6 +121,15 @@ for (const [index, row] of receipts.entries()) {
   }
   $('writes').rows[index].cells[0].replaceChildren(link)
 }
+$('advance').hidden = false
+$('advance').onclick = () => {
+  if (timer) return pauseTimeline()
+  if (day === daily.length) show(1)
+  playback($('advance'), true, 'timeline')
+  timer = setInterval(() => show(day + 1, true), 1200)
+}
+$('events').addEventListener('focusin', pauseTimeline)
+document.addEventListener('visibilitychange', pauseTimeline)
 $('all').onclick = () => choose(null)
 $('seek').oninput = () => show($('seek').valueAsNumber)
 $('back').onclick = () => show(day - 1)
@@ -113,3 +137,100 @@ $('forward').onclick = () => show(day + 1)
 $('earlier').onclick = () => show(active(-1))
 $('later').onclick = () => show(active(1))
 show(day)
+
+function animate() {
+  const motion = matchMedia('(prefers-reduced-motion: reduce)')
+  const actions = {
+    download: 'Download', offline: 'Play offline', save: 'Save', share: 'Share',
+    play: 'Play', sync: 'Sync', resume: 'Resume'
+  }
+  const [jo] = preview
+  const messages = [
+    'Jo downloads a film on her phone before going offline.',
+    'Jo watches to ' + time(jo[1].to) + ' offline. Only the phone has this position.',
+    'Jo watches the same film on the web and saves a new position of ' + time(jo[2].to) + '.',
+    'The phone syncs ' + time(jo[3].to) + '. The server keeps the newer web position of ' + time(jo[2].to) + '.',
+    'Jo resumes at ' + time(jo[4].from) + ' on Apple TV and watches to ' + time(jo[4].to) + '.'
+  ]
+  const captions = messages.map((message) => element('span', message))
+  $('moment').replaceChildren(...captions)
+  const lanes = $('lanes')
+  const scale = element('div', '')
+  scale.className = 'lane'
+  const ticks = element('div', '')
+  scale.append(element('span', 'Bot'), ticks, element('span', 'Action'))
+  lanes.append(scale)
+  const duration = 2600
+  const days = jo.length
+  let elapsed = motion.matches ? 3.5 * duration : 0
+  let playing = !motion.matches
+  let onscreen = false
+  let last
+  let frame
+  let current
+  const buttons = jo.map((_, index) => {
+    const button = element('button', index + 1)
+    button.setAttribute('aria-label', 'Show day ' + (index + 1))
+    button.onclick = () => {
+      elapsed = (index + 0.5) * duration
+      play(false)
+    }
+    ticks.append(button)
+    return button
+  })
+  const rows = preview.map((events) => {
+    const row = $('lane').content.firstElementChild.cloneNode(true)
+    row.querySelector('strong').textContent = byId.get(events[0].player).name
+    lanes.append(row)
+    return row
+  })
+
+  function draw() {
+    const index = Math.floor(elapsed / duration)
+    lanes.style.setProperty('--progress', elapsed / duration / days * 100 + '%')
+    if (index === current) return
+    current = index
+    $('clock').textContent = 'Simulation · ' + rows.length + ' bots · Day ' + (index + 1) + ' of ' + days
+    captions.forEach((caption, i) => { caption.style.visibility = i === index ? 'visible' : 'hidden' })
+    buttons.forEach((button, i) => {
+      if (i === index) button.setAttribute('aria-current', 'step')
+      else button.removeAttribute('aria-current')
+    })
+    rows.forEach((row, i) => {
+      const event = preview[i][index]
+      row.querySelector('b').textContent = actions[event.kind]
+      row.querySelector('small').textContent = event.device
+    })
+  }
+
+  function tick(now) {
+    elapsed = (elapsed + (now - (last ?? now))) % (duration * days)
+    last = now
+    draw()
+    frame = requestAnimationFrame(tick)
+  }
+
+  function play(enabled) {
+    playing = enabled
+    cancelAnimationFrame(frame)
+    last = undefined
+    draw()
+    playback($('toggle'), playing, 'animation')
+    if (playing && onscreen && !document.hidden) frame = requestAnimationFrame(tick)
+  }
+
+  new IntersectionObserver(([entry]) => {
+    onscreen = entry.isIntersecting
+    play(playing)
+  }).observe(lanes)
+  $('transport').hidden = false
+  $('toggle').onclick = () => play(!playing)
+  $('restart').onclick = () => {
+    elapsed = 0
+    play(true)
+  }
+  document.addEventListener('visibilitychange', () => play(playing))
+  motion.addEventListener('change', () => { if (motion.matches) play(false) })
+  play(playing)
+}
+animate()
