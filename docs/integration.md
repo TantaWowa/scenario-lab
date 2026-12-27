@@ -90,6 +90,31 @@ const run = await drive(script, {
 
 Set `PLAYWRIGHT_ROOT` to a project with Playwright and run `node test/hybrid-edge.mjs`. The loopback journal runs seven visits per mode and compares stored entries after each. Two isolated Edge contexts exercise expired sessions and a queued edit. A phone retains its old cache and draft through a direct server write and a sampled tablet visit. The app reconciles them on reconnect. The server-only control defers the draft until the same point and provides no browser evidence.
 
+## Coordinate independent visits
+
+`drive` uses one runner by default. Set `runners` to a positive integer and declare the resources each visit uses. Only adjacent visits at one instant can overlap. The following group runs on two separate devices and an API connection. The last visit waits for all three.
+
+```js
+const at = '2027-03-19T09:00:00Z'
+const events = [
+  { at, actor: 'jo', device: 'phone', milestone: true, resources: ['phone'], action: 'mark' },
+  { at, actor: 'sam', device: 'tablet', milestone: true, resources: ['tablet'], action: 'mark' },
+  { at, actor: 'may', force: 'server-only', resources: [], action: 'mark' },
+  { at, actor: 'sam', action: 'collect' }
+]
+const route = visitRoutes({ mode: 'hybrid', seed: 97 })
+const run = await drive({ actors, events }, adapter, { route, runners: 3, timeoutMs: 60_000 })
+```
+
+- `resources: []` declares independent work. Use the same key on all visits that share a physical device, session, conversation or other mutable state. Give a visit multiple keys when needed. A repeated actor always waits, even across devices. Omit `resources` to run a visit alone, for example a change visible to everyone. The runner never skips past a conflict to fill a slot.
+- One calendar advances and verifies the time before dispatch. Each batch waits for all visits and their cleanup. Step IDs, `onStep` calls and reaction insertion follow the plan's time and input order, even if visits finish in reverse. For overlapping activities, use `advanceDuration` with a planning calendar and add its samples as dated events. Only the coordinator should move the live clock.
+- `confirm`, `perform`, `react` and `failureEvidence` receive an extra final argument `{runnerId, signal}`. Runner IDs are one-based slots that can change on a later visit. Use isolated drivers, one `deviceSessions` instance per physical device, and logical profiles keyed by actor and device. Keep route and identity checks in place.
+- Multi-runner visits have a 30-second wall deadline by default. A single runner has no deadline unless you set `timeoutMs`. Pass `signal` to cancellable operations. Implement `async release(event, id, {runnerId, signal})` to drain or cancel requests, invalidate late replies and free the device, including after partial setup. Cleanup is awaited even when the signal has aborted. Give it its own reliable shutdown path. JavaScript cannot terminate an uncooperative external operation.
+- A timeout or failed release stops the run. A failed multi-runner visit lets its current peers settle and blocks the next batch. Only a single runner can opt into `continueAfterFailure` for an action error. A failed client visit stays on its selected route.
+- Each step records `runnerId`, monotonic `startMs` and `endMs` relative to the run, and rounded `elapsedMs`. The run's `elapsedMs` includes clock changes, cleanup and callbacks.
+
+Run `node lab.mjs --compare-runners 3` for the [reading club example](../examples/runners.mjs). It writes and reads temporary per-person files, compares the serial and concurrent histories, then delivers a late client acknowledgement. `peak` counts in-flight operations. `overlapMs` measures the common wall time of the first two file operations. The devices and API are fictional. Wall times vary across runs.
+
 ## Move all relevant clocks
 
 Use UTC instants with timezones and a monotonic wall clock for the runner's own deadlines. `calendar({participants,speed})` drains pending work, advances participants, checks optional `readTime()` and waits for `settle()`. A speed of zero advances as soon as dependencies finish. Positive values cap the multiplier. Advancing time never rewinds a live run. Reset the fixture for a fresh timeline.

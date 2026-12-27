@@ -20,6 +20,7 @@ const strings = [
   'evidence',
   'reports',
   'add-users',
+  'compare-runners',
   'compare-decisions',
   'replay-decisions'
 ]
@@ -35,17 +36,24 @@ if (values.help) {
   [--id unique-run-name] [--user v01|all] [--seed 316] [--start 2027-01-01]
   [--days 31] [--turn-days 1] [--model intent|weighted] [--add-users 10]
   [--access-days 7] [--session-days 35] [--reports reports] [--evidence evidence.json]
+node lab.mjs --compare-runners 3
 node lab.mjs --compare-decisions local-port
 node lab.mjs --replay-decisions comparison.json`)
   process.exit()
 }
-if ('compare-decisions' in values || 'replay-decisions' in values) {
+if ('compare-runners' in values || 'compare-decisions' in values || 'replay-decisions' in values) {
   if (!standalone || Object.keys(values).length !== 1) throw Error('Use the standalone fictional sample only')
-  const { compare, replay } = await import('./examples/decisions.mjs')
-  const report =
-    'compare-decisions' in values
-      ? await compare(values['compare-decisions'])
-      : replay(JSON.parse(await readFile(values['replay-decisions'], 'utf8')))
+  let report
+  if ('compare-runners' in values) {
+    const { compareRunners } = await import('./examples/runners.mjs')
+    report = await compareRunners(Number(values['compare-runners']))
+  } else {
+    const { compare, replay } = await import('./examples/decisions.mjs')
+    report =
+      'compare-decisions' in values
+        ? await compare(values['compare-decisions'])
+        : replay(JSON.parse(await readFile(values['replay-decisions'], 'utf8')))
+  }
   await new Promise((done) => process.stdout.write(JSON.stringify(report, null, 2) + '\n', done))
   process.exit()
 }
