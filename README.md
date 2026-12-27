@@ -32,7 +32,7 @@ node lab.mjs --plan plan.json --id edited
 
 Open `reports/<id>/replay.html`. Each folder also has the input plan, event log, CSV, summary and check results. A short run can leave goals unmet. The CLI reports failed expectations, including scripted actions outside a selected date range when their goals remain active.
 
-See [editable definitions](docs/definitions.md) to describe personas, required events and campaigns in JSON and check them against a project’s supported actions.
+[Editable definitions](docs/definitions.md) describe personas, required events and campaigns in JSON. [Preview and run the festival](docs/definitions.md#preview-and-run-a-journey) to check actual readings against expectations, focus on one participant and follow failed checks back to their evidence.
 
 ## What ran?
 
