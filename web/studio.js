@@ -89,7 +89,7 @@ function setup(chosen) {
     <div class="row"><h2>Run settings</h2><button class="link" id="reset">Reset template</button></div>
     <form id="setup" class="form">
       ${textField('Scenario name', 'title', plan.title, true)}
-      ${select('Test users', 'scope', plan.scope, [['all', 'Everyone · ' + peopleCount(all.length)], ...userOptions('viewer')])}
+      ${select('Participants', 'scope', plan.scope, [['all', 'Everyone · ' + peopleCount(all.length)], ...userOptions('viewer')])}
       ${select('Action selection', 'model', plan.model, [
         ['intent', 'Local intent model'],
         ['weighted', 'Weighted rules']
@@ -119,7 +119,7 @@ function setup(chosen) {
     <div class="stats" id="plan-stats"></div>
   </section>
   <section class="panel coverage">
-    <div class="row"><h2>Test coverage</h2>${go('Edit users', 'people')}</div>
+    <div class="row"><h2>People and devices</h2>${go('Edit people', 'people')}</div>
     <p>${esc(coverage)}</p>
     <p>${esc(devices.join(' · '))}</p>
     <fieldset><div class="row"><h3>Schedule</h3>${go('Edit calendar', 'schedule')}</div>
@@ -194,8 +194,8 @@ function badge(r) {
 }
 function people() {
   $('screen').innerHTML =
-    `<div class="layout people-layout"><section class="panel"><div class="row"><h2>Test users</h2>${action('+ Generate', 'generate')}</div>
-  <input type="search" id="filter" placeholder="Find a name, routine or device" aria-label="Filter test users">
+    `<div class="layout people-layout"><section class="panel"><div class="row"><h2>People</h2>${action('+ Generate', 'generate')}</div>
+  <input type="search" id="filter" placeholder="Find a name, routine or device" aria-label="Filter people">
   <div class="items" id="list"></div></section><section class="panel" id="profile"></section></div>`
   $('filter').oninput = roster
   roster()

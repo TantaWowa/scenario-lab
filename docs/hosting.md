@@ -1,6 +1,6 @@
 # Host the Scenario Lab documentation
 
-Use a clean checkout with Node.js 22.15 or newer. The build generates the guide, CLI reference and offline sync example. It simulates 120 days with the Lantern Cinema template and checks four updates against an in-memory SQLite database. It takes no input plan, credentials, private reports or screenshots.
+Use a clean checkout with Node.js 22.15 or newer. The build generates the guide, CLI reference, annual streaming replay and two shorter film club calendars. It simulates 365 days with the Lantern Cinema template and checks four updates against an in-memory SQLite database. It takes no input plan, credentials, private reports or screenshots.
 
 ```sh
 npm run build:site
@@ -22,7 +22,7 @@ Run `npm test`. With Microsoft Edge and Playwright installed as described in the
 PLAYWRIGHT_ROOT=.local/browser node test/site-edge.mjs
 ```
 
-Inspect the day 4 sync event, the SQLite results, the full replay and the simulation report. Check that the public output contains only the documentation, sample data and site assets. The build stops if it finds unexpected files in the output directory.
+Play the year highlights, switch to the first five days and inspect the day 4 sync event, the SQLite results, the full replay and the simulation report. Check that the public output contains only the documentation, sample data and site assets. The build stops if it finds unexpected files in the output directory.
 
 ## Publish separately
 
