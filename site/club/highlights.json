@@ -1,0 +1,73 @@
+{
+  "title": "Lantern Film Club",
+  "caption": "A month at the film club",
+  "label": "Fictional fixture",
+  "first": "releaseNight/3/teaser",
+  "context": "From 12 February to 12 March, four viewers and a programmer share one calendar. Select a name or a day to follow their visits.",
+  "coverage": "All visits used an in-memory fixture. Web, phone and TV are simulated profiles. No browser, media player, database or production service handled these visits.",
+  "devices": {
+    "phone": {"label": "Phone", "icon": "phone"},
+    "tv": {"label": "TV", "icon": "tv"},
+    "web": {"label": "Web", "icon": "web"},
+    "desk": {"label": "Editor", "icon": "admin"}
+  },
+  "roles": {
+    "jo": {"goal": "Browse new shorts on a phone and watch longer films on TV.", "interests": ["sky", "astronomy"]},
+    "sam": {"goal": "Check a short film between classes.", "interests": ["sky"]},
+    "editor": {"goal": "Release the new programme before opening night.", "interests": ["cinema"]},
+    "rory": {"goal": "Watch short films in a browser during lunch.", "interests": ["astronomy"]},
+    "bea": {"goal": "Watch a full programme at home on weekend nights.", "interests": ["sky"]}
+  },
+  "actions": {"play": "Played a film", "browse": "Browsed the shelf", "publish": "Published a film"},
+  "fields": {
+    "programme": {"path": "plan.params.film", "type": "string"},
+    "after": {"path": "step.facts.position.value", "type": "number", "unit": "s"}
+  },
+  "stories": [
+    {
+      "title": "One premiere, two screens",
+      "sub": "Mira publishes Comet. Jo tries it on a phone and comes back on TV.",
+      "steps": [
+        ["releaseNight/3/release", "Comet joins the programme", "At 8:30, Mira makes a new film available."],
+        [
+          "releaseNight/3/teaser",
+          "A look on the way to work",
+          "Jo watches the first 50 seconds on a phone. Later the same day Jo switches to the TV."
+        ],
+        [
+          "releaseNight/3/longFilm",
+          "Movie night at home",
+          "The TV reports 5,400 seconds. Open this action to compare the recorded position with the expectation."
+        ],
+        [
+          "releaseNight/3/premiere",
+          "A different viewer",
+          "Bea is a TV regular. Her independent profile records 50 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "A browser at lunchtime",
+      "sub": "Follow a regular Web viewer across February 29.",
+      "steps": [
+        ["lunch/2/webStart", "A short first visit", "Rory tries Eclipse in the Web profile and reaches 1:40."],
+        ["lunch/2/webReturn", "The next day", "Rory returns to the same film and reaches 6:40."],
+        ["lunch/5/webReturn", "Day 30", "The last scheduled browser check happens on March 12."]
+      ]
+    },
+    {
+      "title": "One phone, two people",
+      "sub": "Sam and Jo share a phone. Their visits stay separate.",
+      "steps": [
+        ["sharedPhone/1/firstViewer", "Morning on the phone", "Jo reaches 4:00 in Eclipse."],
+        ["sharedPhone/1/secondViewer", "Sam takes a turn", "Sam has an independent profile and reaches 1:00."],
+        [
+          "sharedPhone/1/returnToShelf",
+          "Jo comes back",
+          "The fixture reports that Jo can see the shelf the following morning."
+        ]
+      ]
+    }
+  ],
+  "groups": {"viewer": "Viewers", "editor": "Editor"}
+}

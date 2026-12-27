@@ -10,14 +10,16 @@ test('public demo builds only fictional artifacts and reads back the stale updat
   t.after(() => rm(dir, { recursive: true, force: true }))
   await buildSite(dir)
   assert.deepEqual((await readdir(dir)).sort(), [
-    'cli.html', 'evidence.html', 'explore.js', 'guide.html', 'index.html',
+    'cli.html', 'club.html', 'evidence.html', 'explore.js', 'guide.html', 'index.html',
     'mark.svg', 'people.html', 'replay.html', 'style.css', 'summary.html'
   ])
-  const calendar = await readFile(join(dir, 'people.html'), 'utf8')
-  const recording = JSON.parse(calendar.split('id="recording">')[1].split('</script>')[0])
-  assert.equal(recording.summary.passed, 6)
-  assert.ok(recording.visits.every(visit => visit.source === 'fixture'))
-  assert.deepEqual(recording.media, {})
+  for (const [file, visits] of [['people.html', 6], ['club.html', 72]]) {
+    const calendar = await readFile(join(dir, file), 'utf8')
+    const recording = JSON.parse(calendar.split('id="recording">')[1].split('</script>')[0])
+    assert.equal(recording.summary.passed, visits)
+    assert.ok(recording.visits.every(visit => visit.source === 'fixture'))
+    assert.deepEqual(recording.media, {})
+  }
   const html = await readFile(join(dir, 'index.html'), 'utf8')
   const club = JSON.parse(html.split('<script id="club" type="application/json">')[1].split('</script>')[0])
   assert.equal(club.people.length, 20)

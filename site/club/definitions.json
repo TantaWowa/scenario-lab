@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "project": "lantern",
+  "personas": {
+    "commuter": {
+      "goal": "Browse new shorts on a phone and watch longer films on TV.",
+      "interests": ["sky", "astronomy"],
+      "devices": ["phone", "tv"],
+      "route": "hybrid",
+      "habits": [
+        {
+          "action": "browse",
+          "time": "07:10",
+          "device": "phone",
+          "chance": 0.65,
+          "weekendChance": 0.15,
+          "params": {"topic": "sky"}
+        },
+        {
+          "action": "play",
+          "time": "20:30",
+          "device": "tv",
+          "chance": 0.2,
+          "weekendChance": 0.85,
+          "params": {"film": "eclipse", "seconds": 900}
+        }
+      ]
+    },
+    "shortBreak": {
+      "goal": "Check a short film between classes.",
+      "interests": ["sky"],
+      "devices": ["phone"],
+      "route": "client+server",
+      "habits": [
+        {
+          "action": "play",
+          "time": "12:30",
+          "device": "phone",
+          "chance": 0.35,
+          "weekendChance": 0,
+          "params": {"film": "eclipse", "seconds": 60}
+        }
+      ]
+    },
+    "curator": {
+      "goal": "Release the new programme before opening night.",
+      "interests": ["cinema"],
+      "devices": ["desk"],
+      "route": "server-only",
+      "habits": []
+    },
+    "lunchBreak": {
+      "goal": "Watch short films in a browser during lunch.",
+      "interests": ["astronomy"],
+      "devices": ["web"],
+      "route": "client+server",
+      "habits": [
+        {
+          "action": "play",
+          "time": "12:15",
+          "device": "web",
+          "chance": 0.85,
+          "weekendChance": 0,
+          "params": {"film": "eclipse", "seconds": 300}
+        }
+      ]
+    },
+    "homeCinema": {
+      "goal": "Watch a full programme at home on weekend nights.",
+      "interests": ["sky"],
+      "devices": ["tv"],
+      "route": "client+server",
+      "habits": [
+        {
+          "action": "play",
+          "time": "20:15",
+          "device": "tv",
+          "chance": 0.05,
+          "weekendChance": 0.9,
+          "params": {"film": "eclipse", "seconds": 3600}
+        }
+      ]
+    }
+  },
+  "scenarios": {
+    "sharedPhone": {
+      "title": "Two viewers share one phone",
+      "actors": {
+        "jo": {"persona": "commuter", "role": "viewer", "name": "Jo"},
+        "sam": {"persona": "shortBreak", "role": "viewer", "name": "Sam"}
+      },
+      "events": [
+        {
+          "id": "firstViewer",
+          "actor": "jo",
+          "day": 1,
+          "time": "09:00",
+          "device": "phone",
+          "action": "play",
+          "route": "client+server",
+          "params": {"film": "eclipse", "seconds": 240},
+          "expect": {"position": 240},
+          "captures": ["player"]
+        },
+        {
+          "id": "secondViewer",
+          "dependsOn": ["firstViewer"],
+          "actor": "sam",
+          "day": 1,
+          "time": "14:00",
+          "device": "phone",
+          "action": "play",
+          "params": {"film": "eclipse", "seconds": 60},
+          "expect": {"position": 60},
+          "captures": ["player"]
+        },
+        {
+          "id": "returnToShelf",
+          "dependsOn": ["secondViewer"],
+          "actor": "jo",
+          "day": 2,
+          "time": "08:00",
+          "device": "phone",
+          "action": "browse",
+          "route": "client+server",
+          "params": {"topic": "sky"},
+          "expect": {"visible": true},
+          "captures": ["shelf"]
+        }
+      ]
+    },
+    "releaseNight": {
+      "title": "Publish a film and watch on TV",
+      "actors": {
+        "editor": {"persona": "curator", "role": "editor", "name": "Mira"},
+        "guest": {"persona": "commuter", "role": "viewer", "name": "Jo"},
+        "bea": {"name": "Bea", "persona": "homeCinema", "role": "viewer"}
+      },
+      "events": [
+        {
+          "id": "release",
+          "actor": "editor",
+          "day": 1,
+          "time": "08:30",
+          "device": "desk",
+          "action": "publish",
+          "params": {"film": "comet"},
+          "expect": {"published": true}
+        },
+        {
+          "id": "teaser",
+          "actor": "guest",
+          "day": 1,
+          "time": "09:20",
+          "device": "phone",
+          "action": "play",
+          "params": {"film": "comet", "seconds": 50},
+          "expect": {"position": 50},
+          "dependsOn": ["release"],
+          "route": "client+server"
+        },
+        {
+          "id": "longFilm",
+          "dependsOn": ["release"],
+          "actor": "guest",
+          "day": 1,
+          "time": "18:00",
+          "device": "tv",
+          "action": "play",
+          "route": "client+server",
+          "params": {"film": "comet", "seconds": 5400},
+          "expect": {"position": {"equals": 5400, "tolerance": 1}},
+          "captures": ["player"]
+        },
+        {
+          "id": "premiere",
+          "actor": "bea",
+          "day": 1,
+          "time": "20:00",
+          "device": "tv",
+          "action": "play",
+          "params": {"film": "comet", "seconds": 3000},
+          "expect": {"position": 3000},
+          "dependsOn": ["release"]
+        }
+      ]
+    },
+    "lunch": {
+      "title": "Web viewing across lunch breaks",
+      "actors": {"rory": {"name": "Rory", "persona": "lunchBreak", "role": "viewer"}},
+      "events": [
+        {
+          "id": "webStart",
+          "actor": "rory",
+          "day": 1,
+          "time": "12:00",
+          "device": "web",
+          "action": "play",
+          "params": {"film": "eclipse", "seconds": 100},
+          "expect": {"position": 100}
+        },
+        {
+          "id": "webReturn",
+          "actor": "rory",
+          "day": 2,
+          "time": "12:00",
+          "device": "web",
+          "action": "play",
+          "params": {"film": "eclipse", "seconds": 400},
+          "expect": {"position": 400}
+        }
+      ]
+    }
+  },
+  "campaigns": {
+    "afterDark": {
+      "title": "After dark at Lantern",
+      "startDate": "2028-02-12",
+      "days": 30,
+      "seed": 316,
+      "scenarios": [
+        {"scenario": "sharedPhone", "day": 1},
+        {"scenario": "lunch", "day": 1},
+        {"scenario": "releaseNight", "day": 7, "bind": {"guest": "jo"}},
+        {"scenario": "sharedPhone", "day": 27},
+        {"scenario": "lunch", "day": 29}
+      ]
+    }
+  }
+}
