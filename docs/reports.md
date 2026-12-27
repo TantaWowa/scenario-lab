@@ -1,6 +1,8 @@
 # Report on a recorded journey
 
-Read a saved run without contacting a driver or starting another simulation. From a clone, try the fictional festival with a fresh run ID.
+Use a saved journey to compare planned visits with recorded observations, investigate failures and export results. Generating a report reads local files without contacting a driver. For a template simulation, open the run's generated `summary.html` or `replay.html` directly.
+
+From a checkout, run the bundled festival fixture with a fresh ID.
 
 ```sh
 node lab.mjs --definitions examples/definitions.json --capabilities examples/capabilities.json --campaign festival --id opening

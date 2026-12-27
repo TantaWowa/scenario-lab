@@ -1,6 +1,10 @@
 # Edit a project in local Studio
 
-Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. These commands install a pinned development dependency, then copy the fictional festival into editable files.
+Studio lets you edit a journey, preview the same schedule as the CLI and trace a failed check to a recorded value. The walkthrough uses the bundled festival project and its in-memory driver. It requires no device or external service.
+
+## Open the example
+
+Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. Install a pinned development dependency and copy the project into editable files.
 
 ```sh
 npm init -y
@@ -57,7 +61,7 @@ node "$lab" --report reports/opening --report-definition layout.json --html > op
 
 ## Connect an application
 
-The CLI can run the fictional `lantern` fixture. Other projects can edit and preview immediately. Supply a trusted driver factory in your application to enable **Run project**.
+The CLI includes an in-memory driver for the `lantern` fixture. Other projects can edit and preview immediately. Supply a trusted driver factory in your application to enable **Run project**.
 
 ```js
 import { studio } from '@tantawowa/scenario-lab/studio'

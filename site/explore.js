@@ -50,7 +50,7 @@ function show(nextDay) {
   $('stats').textContent = count + ' today · UTC' + (person ? ' · ' + person.days + ' active days in this run' : '')
   $('events').replaceChildren(...rows.map(eventRow))
   $('events').scrollTop = 0
-  if (!rows.length) $('events').append(element('p', 'A quiet day. Use the arrows above to find activity.'))
+  if (!rows.length) $('events').append(element('p', 'No events on this date. Use the arrows above to find the previous or next active day.'))
   $('earlier').disabled = !active(-1)
   $('later').disabled = !active(1)
   $('proof').hidden = person !== people[0] || day > 5
@@ -67,7 +67,7 @@ function choose(nextPerson) {
   show(here ? day : active(1) ?? active(-1) ?? day)
 }
 
-$('totals').textContent = people.length + ' fictional people · ' + daily.length + ' days · ' +
+$('totals').textContent = people.length + ' users · ' + daily.length + ' days · ' +
   events.length.toLocaleString('en-US') + ' events'
 for (const [index, row] of daily.entries()) {
   const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
@@ -81,13 +81,12 @@ for (const [index, row] of daily.entries()) {
 }
 for (const [index, member] of people.entries()) {
   const button = document.createElement('button')
-  button.innerHTML = avatar(index)
-  button.append(element('span', member.name.split(' ')[0]))
+  button.textContent = member.name
   button.setAttribute('aria-label', member.name)
   button.title = member.name + ' · ' + member.persona
   button.onclick = () => choose(member)
   button.onkeydown = (key) => {
-    const columns = matchMedia('(max-width:760px)').matches ? 1 : 5
+    const columns = matchMedia('(max-width:760px)').matches ? 1 : 3
     const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, Home: -index, End: people.length - index - 1 }
     if (!Object.hasOwn(moves, key.key)) return
     key.preventDefault()
@@ -97,8 +96,7 @@ for (const [index, member] of people.entries()) {
   }
   $('people').append(button)
 }
-for (const row of receipts) {
-  const tr = document.createElement('tr')
+for (const [index, row] of receipts.entries()) {
   const link = element('a', row.day)
   link.href = '#demo'
   link.setAttribute('aria-label', 'Jo on day ' + row.day)
@@ -106,11 +104,7 @@ for (const row of receipts) {
     person = people[0]
     show(row.day)
   }
-  const cell = document.createElement('td')
-  cell.append(link)
-  if (row.seconds !== row.stored) tr.className = 'late'
-  tr.append(cell, element('td', row.device), element('td', time(row.seconds)), element('td', time(row.stored)))
-  $('writes').append(tr)
+  $('writes').rows[index].cells[0].replaceChildren(link)
 }
 $('all').onclick = () => choose(null)
 $('seek').oninput = () => show($('seek').valueAsNumber)

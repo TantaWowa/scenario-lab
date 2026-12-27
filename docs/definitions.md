@@ -3,7 +3,7 @@
 A project declares what its drivers can do in [capabilities.json](../examples/capabilities.json).
 A tester describes who participates, what must happen and what to check in
 [definitions.json](../examples/definitions.json). Both files are plain JSON. Use aliases and
-fictional data only. Keep actual accounts, credentials, driver code and network destinations in
+synthetic data only. Keep actual accounts, credentials, driver code and network destinations in
 the consuming project, outside both files.
 
 ## Try the festival example
@@ -98,7 +98,7 @@ even when their personas match.
 ## Preview and run a journey
 
 Use the same definitions with either a standalone scenario or a campaign. These commands
-use the fictional in-memory festival. They make no network or model calls.
+use the in-memory festival driver. They make no network or model calls.
 
 ```sh
 festival() {
@@ -120,11 +120,11 @@ that value. The driver never sees the expectation.
 - The campaign supplies the start, days and seed. Standalone cases default to 2027-01-01,
   their last required day and seed 316. Override these with `--start`, `--days` and `--seed`.
   Shortening a run past a required event is an error.
-- `--user` selects a bound participant. Each selected scenario keeps its full required cast
+- `--user` selects a bound participant. Each selected scenario retains all required participants
   and steps. Only the selected person runs daily habits. The preview explains omissions.
 - `--model weighted` uses daily probabilities. With `--model intent`, the local scorer
-  biases those odds using the goal, interests and habit descriptions. Each person's draws
-  are independent of the cast. When a habit overlaps a required step, the step wins.
+  biases those odds using the goal, interests and habit descriptions. Each participant has an
+  independent random sequence. When a habit overlaps a required step, the step wins.
   Conflicting required steps for one person at the same instant must be rescheduled.
 - `--route` overrides the persona default. Explicit routes and actions with a single
   supported route take precedence. Hybrid routing uses the existing seeded sampler.
@@ -133,7 +133,7 @@ that value. The driver never sees the expectation.
 
 ## Connect an existing driver
 
-Use `--print` for any project. The standalone CLI only executes the fictional festival.
+Use `--print` for any project. The standalone CLI only executes the bundled festival fixture.
 Supply your own trusted driver in the consuming project to run a connected journey.
 Keep file loading and driver selection outside configuration.
 

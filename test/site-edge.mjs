@@ -70,6 +70,8 @@ try {
     assert.match(await page.innerText('#name'), /Kira Ito/)
     await press('Home')
     assert.match(await page.innerText('#name'), /Jo Vale/)
+    await press('ArrowDown')
+    assert.match(await page.innerText('#name'), width > 760 ? /Ren Pike/ : /Niko Glen/)
     await page.locator('#writes tr.late a').click()
     assert.match(await page.innerText('#events'), /Web → iPhone · 5:00 → 6:30/)
     await page.locator('#events summary').nth(1).press('Enter')
@@ -84,6 +86,11 @@ try {
     assert.match(await page.innerText('#observed'), /2027-01-02.*2027-01-03/s)
     await page.close()
   }
+  const staticPage = await browser.newPage({ javaScriptEnabled: false })
+  await staticPage.goto(origin)
+  assert.equal(await staticPage.locator('#writes tr').count(), 4)
+  assert.deepEqual(await staticPage.locator('#writes tr.late td').allTextContents(), ['4', 'iPhone', '1:40', '5:00'])
+  await staticPage.close()
   assert.deepEqual(issues, [])
   console.log('Edge passed · root and nested paths, local links, 3 widths, keyboard, day, person and stored position')
 } finally {

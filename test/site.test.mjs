@@ -10,8 +10,8 @@ test('public demo builds only fictional artifacts and reads back the stale updat
   t.after(() => rm(dir, { recursive: true, force: true }))
   await buildSite(dir)
   assert.deepEqual((await readdir(dir)).sort(), [
-    'art.js', 'evidence.html', 'explore.js', 'guide.html', 'index.html',
-    'mark.svg', 'observatory.svg', 'replay.html', 'style.css', 'summary.html'
+    'cli.html', 'evidence.html', 'explore.js', 'guide.html', 'index.html',
+    'mark.svg', 'replay.html', 'style.css', 'summary.html'
   ])
   const html = await readFile(join(dir, 'index.html'), 'utf8')
   const club = JSON.parse(html.split('<script id="club" type="application/json">')[1].split('</script>')[0])

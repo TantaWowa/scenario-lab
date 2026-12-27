@@ -1,0 +1,111 @@
+<div class="guide">
+  <nav aria-label="On this page">
+    <p class="label">On this page</p>
+    <a href="#commands">Commands</a>
+    <a href="#shared">Run options</a>
+    <a href="#simulation">Simulation</a>
+    <a href="#journey">Journey</a>
+    <a href="#studio">Studio</a>
+    <a href="#reports">Reports</a>
+    <a href="#files">Output files</a>
+    <a href="#exit">Exit codes</a>
+    <a href="#experiments">Comparisons</a>
+  </nav>
+  <article>
+    <h1>CLI reference</h1>
+    <p>Use a simulation to generate a history of activity. Use a journey to run scheduled actions and check observations. Each produces a different set of files.</p>
+    <p>Examples run from a Scenario Lab checkout with Node.js 22.15 or later. After <a href="guide.html#studio">installing from npm</a>, replace <code>node lab.mjs</code> with <code>./node_modules/.bin/scenario-lab</code> and use the paths to your local JSON files.</p>
+
+    <h2 id="commands">Choose a command</h2>
+    <pre><code>node lab.mjs --help
+node lab.mjs --project workshop --id bookings
+node lab.mjs --definitions examples/definitions.json \
+  --capabilities examples/capabilities.json --campaign festival --id opening
+node lab.mjs --report reports/opening --summary</code></pre>
+    <p>The workshop command generates a <a href="#simulation">simulation</a>. Open <code>reports/bookings/replay.html</code>. The festival command runs a <a href="#journey">journey</a> in memory. The last command reads that journey and prints the visit totals.</p>
+
+    <h2 id="shared">Run options</h2>
+    <p>These options apply when planning a simulation or journey. The bundled templates and standalone scenarios use seed 316 and start on January 1, 2027. A saved plan or campaign supplies its own settings.</p>
+    <dl>
+      <dt><code>--print</code></dt><dd>Write the plan as JSON to standard output and stop before execution. A printed simulation plan can be supplied to <code>--plan</code>. To repeat a journey, reuse its two source files and planning options.</dd>
+      <dt><code>--id NAME</code> · <code>--reports DIR</code></dt><dd>Write to <code>DIR/NAME</code>. Defaults to <code>reports/run-&lt;timestamp&gt;</code> under the working directory. Start IDs with a lowercase letter or digit. Use up to 72 lowercase letters, digits and hyphens. Choose a new ID for each run.</dd>
+      <dt><code>--start YYYY-MM-DD</code> · <code>--days N</code></dt><dd>Set the first UTC date and run length from 1 to 3,660 days. Day 1 is the start date. Short simulations may omit scheduled actions and fail goals. A journey rejects a date range that excludes a required event in a selected scenario.</dd>
+      <dt><code>--seed N</code></dt><dd>Use an integer from 1 to 4,294,967,295. Keep the seed, inputs and tool version fixed to reproduce the schedule. Reset the sandbox between comparisons.</dd>
+      <dt><code>--model weighted|intent</code></dt><dd>Use configured probabilities or adjust them with local word scoring. Simulations default to <code>intent</code> and journeys to <code>weighted</code>. Neither needs a model service.</dd>
+      <dt><code>--user ID|all</code></dt><dd>Defaults to all users. A simulation selects a viewer ID such as <code>v01</code>. A journey selects a participant such as <code>jo</code>, keeps required steps for other participants in matching scenarios and schedules only the selected user's habits.</dd>
+    </dl>
+
+    <h2 id="simulation">Simulation options</h2>
+    <pre><code>node lab.mjs --project lantern --user v01 --days 7 --id solo
+node lab.mjs --project atlas --add-users 19 --days 120 --id term
+node lab.mjs --project workshop --print > plan.json
+node lab.mjs --plan plan.json --id edited</code></pre>
+    <dl>
+      <dt><code>--project ID</code> or <code>--plan FILE</code></dt><dd>Choose a template or load a saved simulation plan. The standalone CLI includes <code>lantern</code> (media and offline sync), <code>atlas</code> (lessons and quizzes) and <code>workshop</code> (bookings and attendance). It defaults to <code>lantern</code>.</dd>
+      <dt><code>--add-users N</code></dt><dd>Generate additional users from the template's viewer profiles. The maximum is 200 participants in total. Keep the number of participants multiplied by the number of turns at or below 85,000.</dd>
+      <dt><code>--turn-days N</code></dt><dd>Group 1–31 calendar days into each simulation turn. The default is one day per turn. Required actions retain their scheduled dates.</dd>
+      <dt><code>--access-days N</code> · <code>--session-days N</code></dt><dd>Model access expiry and the overall session lifetime in days. Defaults are 7 and 35. Access must last at least one day and end by the session limit, which cannot exceed 36,500 days.</dd>
+      <dt><code>--evidence FILE</code></dt><dd>Embed reviewed images or recordings in the replay. Supply a JSON array of objects with <code>file</code>, <code>title</code>, <code>caption</code> and optional <code>day</code> and <code>actorId</code>. Media paths resolve relative to this file.</dd>
+    </dl>
+
+    <h2 id="journey">Journey options</h2>
+    <pre><code>node lab.mjs --definitions examples/definitions.json \
+  --capabilities examples/capabilities.json \
+  --campaign festival --user jo --route hybrid --print</code></pre>
+    <dl>
+      <dt><code>--definitions FILE</code> · <code>--capabilities FILE</code></dt><dd>Supply both files. The <a href="guide.html#definitions">planner</a> validates participants, actions, parameters and checks against the declared capabilities. Use <code>--print</code> for a custom project. The standalone CLI executes only the bundled Lantern fixture. To test your system, <a href="guide.html#project">provide a driver</a>.</dd>
+      <dt><code>--scenario ID</code> or <code>--campaign ID</code></dt><dd>Choose exactly one. A standalone scenario runs through its last required day. A campaign schedules multiple scenarios on a common calendar.</dd>
+      <dt><code>--route server-only|client+server|hybrid</code></dt><dd>Override the persona's default route. Explicit step routes and single-route actions take priority. Inspect <code>mode</code>, <code>platform</code> and <code>reason</code> in the preview for the selected path. <a href="guide.html#modes">Compare execution modes</a>.</dd>
+      <dt><code>--runners N</code></dt><dd>Use a positive integer. The default is one runner. Additional runners allow independent visits at the same instant to overlap. A shared actor or client screen serializes those visits.</dd>
+    </dl>
+
+    <h2 id="studio">Studio</h2>
+    <pre><code>node lab.mjs --studio
+SCENARIO_LAB_PORT=0 node lab.mjs --studio --report reports/opening</code></pre>
+    <p>Run one command at a time. Open the printed loopback URL and stop the process with <kbd>Ctrl</kbd> + <kbd>C</kbd>. The default port is 5191. Set <code>SCENARIO_LAB_PORT</code> to a specific port or use zero to select a free port.</p>
+    <ul>
+      <li><code>--studio</code> opens the simulation editor.</li>
+      <li>Add <code>--definitions</code> and <code>--capabilities</code> to edit a journey. Use <a href="guide.html#studio">writable copies of the example files</a>. Add <code>--reports DIR</code> to change where new runs are saved.</li>
+      <li>Add <code>--report</code> for each saved journey to inspect in the report builder. Keep these inputs separate from editor options.</li>
+    </ul>
+
+    <h2 id="reports">Report on a saved journey</h2>
+    <pre><code>node lab.mjs --report reports/opening/run.json
+node lab.mjs --report reports/opening --summary
+node lab.mjs --report reports/opening \
+  --report-definition examples/report.json --html > opening.html</code></pre>
+    <p><code>--report</code> accepts a run folder or receipt file. Both require the adjacent <code>plan.json</code>. By default the command writes the complete report as JSON. Choose one output format for one run.</p>
+    <dl>
+      <dt><code>--summary</code></dt><dd>Print visit counts and grouped results in JSON. A missing measurement is distinct from a measured zero.</dd>
+      <dt><code>--html</code></dt><dd>Write standalone HTML to standard output. Inspect the complete export, including media and records outside the active filters, before sharing.</dd>
+      <dt><code>--report-definition FILE</code></dt><dd>Apply a saved layout, views or field mappings. Start with the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/report.json">sample layout</a> and the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/reports.md">report schema</a>. This option also works in report Studio.</dd>
+    </dl>
+
+    <h2 id="files">Output files</h2>
+    <p>Both workflows save <code>plan.json</code> and <code>run.json</code>. In a journey they hold the schedule and the recorded steps, readings and checks. Follow a check's <code>evidence</code> pointer to the original value. Use <code>--report</code> to render those records.</p>
+    <p>In a simulation, <code>run.json</code> contains generated events. The simulation also writes the following files.</p>
+    <dl>
+      <dt><code>replay.html</code> · <code>summary.html</code> · <code>summary.json</code></dt><dd>Interactive history, printable summary and machine-readable totals with check results.</dd>
+      <dt><code>daily.csv</code> · <code>events.csv</code> · <code>people.csv</code></dt><dd>Daily totals, individual events and per-user statistics.</dd>
+      <dt><code>driver.json</code> · <code>checkpoints.json</code></dt><dd>Ordered script and planned captures. Filter the script to inputs before dispatch. A capture request alone provides no screenshot.</dd>
+    </dl>
+
+    <h2 id="exit">Exit codes and troubleshooting</h2>
+    <p><strong>Run commands</strong> exit with code 1 when checks fail. Preserve the run folder for diagnosis. <strong>Report commands</strong> exit with code 0 when generation succeeds, even for failed tests. In CI, keep the original run's exit status. Invalid arguments, files or definitions cause an error.</p>
+    <ul>
+      <li><strong>Run already exists.</strong> Change <code>--id</code> or omit it to generate a new name.</li>
+      <li><strong>Preview differs from Studio.</strong> Save your edits. Compare the same participant, route, model, date range and seed. Some preview settings apply only to the current tab.</li>
+      <li><strong>Missing observation.</strong> Inspect prerequisite checks, identity confirmation, source, sample time and units. A missing value fails even a negative expectation.</li>
+      <li><strong>Report cannot load a simulation.</strong> Open the generated <code>summary.html</code> or <code>replay.html</code> in that run's folder.</li>
+    </ul>
+
+    <h2 id="experiments">Standalone comparisons</h2>
+    <p>Run each comparison on its own with the included examples.</p>
+    <dl>
+      <dt><code>--compare-runners 3</code></dt><dd>Compare serial and parallel histories and test a late acknowledgement. Supply at least two runners.</dd>
+      <dt><code>--compare-decisions PORT</code></dt><dd>Compare weighted and intent scoring with a local model on ten fixed visits. This optional experiment requires a loopback llama.cpp server. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/README.md">model setup and metrics</a>.</dd>
+      <dt><code>--replay-decisions FILE</code></dt><dd>Read the comparison JSON and replay the choices and failures without contacting the model.</dd>
+    </dl>
+    <a href="guide.html#project">Connect a driver to your project →</a>
+  </article>
+</div>

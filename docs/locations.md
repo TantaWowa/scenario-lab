@@ -4,7 +4,7 @@ A capture point names the moment after an action while the same client session i
 
 ## Try a deferred request
 
-From the repository root, copy the fictional festival and select its paused player.
+From the repository root, copy the festival definitions and request a deferred screenshot of the paused player.
 
 ```sh
 node --input-type=module <<'JS'
