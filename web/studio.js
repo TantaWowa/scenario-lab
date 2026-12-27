@@ -16,22 +16,6 @@ const go = (label, tab, style = 'link') =>
   `<button class="${style}" data-go="${tab}">${label} ${icon('arrow')}</button>`
 const link = (r, file, label, style = 'link') =>
   `<a class="${style}" target="_blank" rel="noopener" href="${path(r.id, file)}">${label}</a>`
-async function request(path, data) {
-  const response = await fetch(
-    path,
-    data == null
-      ? {}
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
-  )
-  const result = await response.json()
-  if (!response.ok) throw Error(result.error || 'Unable to read the local service')
-  return result
-}
-function message(text = '', error = false) {
-  $('message').hidden = !text
-  $('message').classList.toggle('error', error)
-  $('message').textContent = text
-}
 function remember() {
   try {
     localStorage.setItem('plan-' + plan.project, JSON.stringify(plan))

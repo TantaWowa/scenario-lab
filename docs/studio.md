@@ -1,0 +1,62 @@
+# Edit a project in local Studio
+
+Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. These commands install a pinned development dependency, then copy the fictional festival into editable files.
+
+```sh
+npm init -y
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.2
+examples=node_modules/@tantawowa/scenario-lab/examples
+cp "$examples/definitions.json" "$examples/capabilities.json" .
+lab=./node_modules/.bin/scenario-lab
+SCENARIO_LAB_PORT=0 "$lab" --studio --definitions definitions.json --capabilities capabilities.json
+```
+
+From a clone, use a fresh workspace under the repository root instead.
+
+```sh
+mkdir -p .local && mkdir .local/festival && cd .local/festival
+cp ../../examples/definitions.json ../../examples/capabilities.json .
+lab=../../lab.mjs
+SCENARIO_LAB_PORT=0 node "$lab" --studio --definitions definitions.json --capabilities capabilities.json
+```
+
+Open the printed loopback URL. Stop the process with Ctrl+C. Running `--studio` alone opens the simulation templates. Its Import button reads simulation plans. To open your own [editable project](definitions.md), pass its two file paths when starting Studio.
+
+## Try one change
+
+1. In **Opening weekend**, select the 19:00 visit on 28 February. Change **seconds** and the expected **position** to 600. Leave **player** checked. Choose **Apply changes**. The preview updates before anything runs.
+2. Choose **Save changes**, then **Reopen**. Run the fixture and expand Jo’s TV visit in **Receipts**. The driver reads back 600 seconds. Edit only the expected position to 500, save and run again. The failed check links to the reading in `run.json`. Restore the desired value before committing.
+3. Use the title menu to run a single scenario or a campaign. In **Calendar**, choose a participant, route and decision model. Required steps keep their other participants. For a long campaign, enter a day and press Enter to jump there. Saving a campaign keeps its start, duration and seed. Other preview options stay in the tab.
+4. To compare the saved plan, choose **Download plan**. Use the flags under **Compare with CLI** with the same files. For the default campaign, stop Studio and run the following in the same shell.
+
+```sh
+node "$lab" --definitions definitions.json --capabilities capabilities.json --campaign festival --print > cli.json
+cmp cli.json /path/to/downloaded/plan.json
+```
+
+## Author a case
+
+- In **Personas**, create or duplicate a profile. Choose a goal, interests, devices and a default route. Add routines with UTC times and daily probabilities. **Generate** uses a seed to vary the selected profile’s interests and routine times and chances. Assign the new profile to a participant.
+- In **Scenarios**, add participants and required steps. Select an action, device, parameters, earlier prerequisites, comparisons and capture points. The project’s capabilities supply the choices. Use Tab to move, Space to toggle a checkbox, Enter to apply and Escape to cancel.
+- In **Campaigns**, schedule scenarios and give shared participants the same ID. Resolve validation errors before saving or running. Review the definitions diff and commit it with the regression. Keep generated reports and private data out of Git.
+
+## Connect an application
+
+The CLI can run the fictional `lantern` fixture. Other projects can edit and preview immediately. Supply a trusted driver factory in your application to enable **Run project**.
+
+```js
+import { studio } from '@tantawowa/scenario-lab/studio'
+import { createDriver } from './test-driver.mjs'
+
+const server = studio({
+  definitions: 'testing/definitions.json',
+  capabilities: 'testing/capabilities.json',
+  folder: 'reports',
+  createDriver
+})
+server.listen(0, '127.0.0.1', () => console.log('http://127.0.0.1:' + server.address().port))
+```
+
+`createDriver(plan)` returns a fresh [journey driver](definitions.md#connect-an-existing-driver) or a promise for one. Its input omits expected values. Keep sandbox selection, credentials, action implementations and independent readings in trusted project code. Never turn a configuration value into a command or destination. Declare a new action only after implementing it. Use non-sensitive aliases and redacted observations.
+
+Studio only saves the selected definitions file. Capabilities are read-only. Use regular files and directories without links. If either file changes on disk, review the external edits before reopening and reapplying your changes. Each completed run writes `plan.json` and `run.json` in a fresh subdirectory of `reports` or the folder selected at launch with `--reports`.

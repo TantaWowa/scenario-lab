@@ -1,4 +1,5 @@
 import { createServer } from 'node:http'
+import { journeyStudio } from './lib/journey-studio.mjs'
 import { verification } from './lib/verification.mjs'
 import { readFile, readdir } from 'node:fs/promises'
 import { resolve, join, extname } from 'node:path'
@@ -19,8 +20,18 @@ const assets = {
   '/': 'web/index.html',
   '/studio.css': 'web/studio.css',
   '/studio.js': 'web/studio.js',
+  '/controls.js': 'web/controls.js',
   '/fields.js': 'web/fields.js',
   '/art.js': 'replay/art.js'
+}
+const journeyAssets = {
+  '/': 'web/journey.html',
+  '/art.js': 'replay/art.js',
+  '/studio.css': 'web/studio.css',
+  '/controls.js': 'web/controls.js',
+  '/journey.css': 'web/journey.css',
+  '/journey-forms.js': 'web/journey-forms.js',
+  '/journey.js': 'web/journey.js'
 }
 const runKey = /^[a-z0-9][a-z0-9-]{0,71}$/
 const studioPolicy =
@@ -77,7 +88,11 @@ async function body(req) {
   return JSON.parse(Buffer.concat(data).toString('utf8'))
 }
 
-export function studio({ folder = resolve('reports'), adapter } = {}) {
+export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver } = {}) {
+  const journey = definitions !== undefined || capabilities !== undefined || createDriver
+    ? journeyStudio({ folder, definitions, capabilities, createDriver })
+    : null
+  const pages = journey ? journeyAssets : assets
   const app = verification(folder, adapter)
   return createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort
@@ -94,13 +109,22 @@ export function studio({ folder = resolve('reports'), adapter } = {}) {
     }
     const blocked = () => send(403, { error: 'Use the local editor on this computer.' })
     const missing = () => send(404, { error: 'No such resource' })
-    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://' + host))
+    if (
+      req.socket.localAddress !== '127.0.0.1' ||
+      req.headers.host !== host ||
+      (req.headers.origin && req.headers.origin !== 'http://' + host)
+    )
       return blocked()
     const path = req.url
     try {
       if (req.method === 'POST') {
         if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
           return blocked()
+        if (journey) {
+          const action = path.match(/^\/api\/journey\/(preview|save|run|generate)$/)
+          if (!action) return missing()
+          return send(action[1] === 'run' ? 201 : 200, await journey.post(action[1], await body(req)))
+        }
         if (path === '/api/verify' && app.start) {
           const input = await body(req)
           if (typeof input?.id !== 'string' || !runKey.test(input.id) || Object.keys(input).length !== 1)
@@ -119,9 +143,15 @@ export function studio({ folder = resolve('reports'), adapter } = {}) {
         return send(201, short(id, s))
       }
       if (req.method !== 'GET') return blocked()
-      if (Object.hasOwn(assets, path)) {
-        const file = assets[path]
+      if (Object.hasOwn(pages, path)) {
+        const file = pages[path]
         return send(200, await readFile(new URL(file, import.meta.url)), types[extname(file)])
+      }
+      if (journey) {
+        if (path === '/api/journey') return send(200, journey.open())
+        const match = path.match(/^\/reports\/(journey-[a-f0-9-]+)\/((?:plan|run)\.json)$/)
+        const data = match && journey.receipt(match[1], match[2])
+        return data ? send(200, data) : missing()
       }
       if (path === '/api/adapter') return send(200, app.status())
       if (path === '/api/runs') return send(200, await catalog(folder))
@@ -139,15 +169,16 @@ export function studio({ folder = resolve('reports'), adapter } = {}) {
       return missing()
     } catch (error) {
       if (error.code === 'ENOENT') return missing()
+      if (error instanceof SyntaxError) return send(400, { error: 'Check the JSON syntax.' })
       if (error.code) return send(500, { error: 'Unable to read or write the local report.' })
-      send(400, { error: String(error.message).slice(0, 240) })
+      send(error.status ?? 400, { error: String(error.message).slice(0, 240) })
     }
   })
 }
 
-export async function startStudio() {
-  if (!descriptions().length) await import('./examples/register.mjs')
-  const server = studio()
+export async function startStudio(options) {
+  if (!options?.definitions && !descriptions().length) await import('./examples/register.mjs')
+  const server = studio(options)
   server.listen(Number(process.env.SCENARIO_LAB_PORT ?? 5191), '127.0.0.1', () =>
     console.log('Scenario Lab · http://127.0.0.1:' + server.address().port)
   )

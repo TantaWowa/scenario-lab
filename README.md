@@ -6,6 +6,10 @@ The core runs on Node.js 22.15 or later with no runtime dependencies. The local 
 
 ## Try it
 
+[Install and edit locally](docs/studio.md) to open a project’s personas, scenarios and campaigns in Studio. Preview the same calendar as the CLI, save a change and inspect a fictional run’s receipts. The guide includes npm and clone instructions.
+
+To try the simulation templates, clone the project and run the local server.
+
 ```sh
 git clone https://github.com/TantaWowa/scenario-lab.git
 cd scenario-lab
@@ -91,7 +95,7 @@ Run `npm run build:site` and open `dist/index.html`. Explore 120 days with 20 fi
 
 ## Development
 
-Run `npm test` for the clock, drivers, examples, scheduling, report and editor tests. To test the editor in Microsoft Edge, install Playwright in a separate development project. Set `PLAYWRIGHT_ROOT` to that project directory and run `node --import ./examples/register.mjs test/edge.mjs`. Test contexts are disposable.
+Run `npm test` for the clock, drivers, examples, scheduling, report and editor tests. To test the editor in Microsoft Edge, install Playwright in a separate development project. Set `PLAYWRIGHT_ROOT` to that project directory and run `node --import ./examples/register.mjs test/edge.mjs`. Use the same setup with `node test/journey-edge.mjs` for project editing and receipts. Test contexts are disposable.
 
 See [releasing Scenario Lab](docs/releases.md) for automated publishing, recovery and consumer upgrades.
 

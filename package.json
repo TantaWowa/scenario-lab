@@ -1,6 +1,6 @@
 {
   "name": "@tantawowa/scenario-lab",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Reproducible behavior over virtual calendars, with small local decision models and portable reports.",
   "type": "module",
   "engines": {
@@ -25,7 +25,7 @@
     "./evidence": "./lib/evidence.mjs"
   },
   "scripts": {
-    "start": "node studio.mjs",
+    "start": "node lab.mjs --studio",
     "test": "node --import ./examples/register.mjs --test test/*.test.mjs",
     "example": "node lab.mjs --project lantern",
     "build:site": "node site/build.mjs"

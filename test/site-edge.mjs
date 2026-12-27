@@ -49,7 +49,7 @@ try {
     }
     for (const link of links) {
       const repo = 'https://github.com/TantaWowa/scenario-lab'
-      if (link === repo) continue
+      if (link === repo || link === 'https://www.npmjs.com/package/@tantawowa/scenario-lab') continue
       if (link.startsWith(repo + '/blob/main/')) await access(link.slice((repo + '/blob/main/').length))
       else assert.ok(paths.has(link), link)
     }

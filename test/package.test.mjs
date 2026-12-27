@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -62,18 +62,26 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   const html = await read('reports/cinema/replay.html')
   assert.ok(html.includes(JSON.stringify(ledger)))
 
-  const server = spawn(bin, ['--studio'], { cwd, env: { ...env, SCENARIO_LAB_PORT: '0' }, timeout: 15000 })
-  try {
-    const lines = createInterface({ input: server.stdout })
-    const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(10000) })
-    const origin = line.match(/http:\/\/127\.0\.0\.1:\d+$/)[0]
-    const page = await (await fetch(origin)).text()
-    assert.match(page, /Scenario Lab/)
-    for (const [, path] of page.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
-      const response = await fetch(origin + path)
-      assert.equal(response.status, 200, path)
-      assert.ok((await response.text()).length > 0, path)
+  async function editor(args, verify) {
+    const server = spawn(bin, ['--studio', ...args], { cwd, env: { ...env, SCENARIO_LAB_PORT: '0' }, timeout: 15000 })
+    try {
+      const lines = createInterface({ input: server.stdout })
+      const [line] = await once(lines, 'line', { signal: AbortSignal.timeout(10000) })
+      const origin = line.match(/http:\/\/127\.0\.0\.1:\d+$/)[0]
+      const page = await (await fetch(origin)).text()
+      assert.match(page, /Scenario Lab/)
+      for (const [, path] of page.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
+        const response = await fetch(origin + path)
+        assert.equal(response.status, 200, path)
+        assert.ok((await response.text()).length > 0, path)
+      }
+      await verify(origin)
+    } finally {
+      if (server.kill()) await once(server, 'exit')
     }
+  }
+
+  await editor([], async origin => {
     const draft = await (await fetch(origin + '/api/template/lantern')).json()
     assert.deepEqual(draft, JSON.parse(plan))
     const response = await fetch(origin + '/api/runs', {
@@ -85,9 +93,20 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
     const { id } = await response.json()
     assert.equal(JSON.parse(await read('reports/' + id + '/plan.json')).seed, 987)
     assert.equal(await (await fetch(origin + '/reports/cinema/replay.html')).text(), html)
-  } finally {
-    if (server.kill()) await once(server, 'exit')
-  }
+  })
+
+  for (const file of ['definitions.json', 'capabilities.json'])
+    await copyFile(join(installed, 'examples', file), join(cwd, file))
+  const project = ['--definitions', 'definitions.json', '--capabilities', 'capabilities.json']
+  await editor(project, async origin => {
+    const { definitions, revision } = await (await fetch(origin + '/api/journey')).json()
+    const response = await fetch(origin + '/api/journey/preview', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json' },
+      body: JSON.stringify({ definitions, revision, options: { campaign: 'festival' } })
+    })
+    assert.deepEqual(await response.json(), JSON.parse(run(bin, ...project, '--campaign', 'festival', '--print')))
+  })
 
   await writeFile(join(installed, 'local.mjs'), '')
   await writeFile(join(installed, 'examples/private.json'), '{}')

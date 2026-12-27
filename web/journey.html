@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scenario Lab · Local project</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/studio.css"><link rel="stylesheet" href="/journey.css">
+<script defer src="/art.js"></script><script defer src="/controls.js"></script>
+<script defer src="/journey-forms.js"></script><script defer src="/journey.js"></script>
+</head>
+<body>
+<header><div class="row wrap">
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="12" fill="#1a302a"/><path d="M9 15q0-3 2.5-3l13 8Q9 28 9 25Z" fill="#c6f36d"/><path d="M21 12l12 8-12 8M16 12l12 8-12 8" stroke="#c6f36d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> Scenario Lab <span class="pill"><i></i>Local</span></div>
+  <div class="row tools">
+    <span id="status" role="status"></span>
+    <button id="reopen">Reopen</button>
+    <button id="save" disabled>Save changes</button>
+    <button id="run" class="primary" disabled>Run</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div id="workspace" hidden>
+    <div class="row title"><div class="selector">
+      <label for="selection" class="overline" id="kind"></label>
+      <select id="selection" aria-label="Scenario or campaign"></select>
+    </div><div class="row" id="stats"></div></div>
+    <nav class="row" aria-label="Project editor">
+      <button data-tab="calendar">Calendar</button>
+      <button data-tab="personas">Personas</button>
+      <button data-tab="scenarios">Scenarios</button>
+      <button data-tab="campaigns">Campaigns</button>
+      <button data-tab="receipts">Receipts</button>
+    </nav>
+  </div>
+  <div role="alert" tabindex="-1" id="message" hidden></div>
+  <div id="screen"></div>
+  <footer class="row"><span id="driver"></span><span>UTC calendar</span></footer>
+</main>
+<dialog id="editor" aria-labelledby="editor-title">
+  <div class="row"><h2 id="editor-title"></h2><button id="dismiss" aria-label="Close">×</button></div>
+  <form id="edit">
+    <div id="fields" class="form"></div>
+    <div id="issue" role="alert"></div>
+    <div class="row actions">
+      <button type="button" id="remove" class="danger">Remove</button>
+      <button type="button" id="cancel">Cancel</button>
+      <button class="primary">Apply changes</button>
+    </div>
+  </form>
+</dialog>
+</body></html>

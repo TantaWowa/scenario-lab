@@ -5,7 +5,7 @@
 <title>Scenario Lab</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/studio.css">
-<script defer src="/art.js"></script><script defer src="/fields.js"></script><script defer src="/studio.js"></script>
+<script defer src="/art.js"></script><script defer src="/controls.js"></script><script defer src="/fields.js"></script><script defer src="/studio.js"></script>
 </head>
 <body>
 <header><div class="row wrap">
@@ -26,6 +26,11 @@
   </nav>
   <div role="status" aria-live="polite" id="message" hidden></div>
   <div id="screen"></div>
+  <details class="project-help"><summary>Open editable scenario files</summary>
+    <p>Import above loads a simulation plan. For personas, required steps and campaigns, launch Studio with your project’s two JSON files.</p>
+    <code>scenario-lab --studio --definitions definitions.json --capabilities capabilities.json</code>
+    <p>For a disposable example, copy both files from the installed package’s examples directory to an empty folder first.</p>
+  </details>
   <footer class="row"><span>Local simulation · Synthetic people · UTC calendar</span><span>No live accounts or remote app calls</span></footer>
 </main>
 <dialog id="editor" aria-labelledby="editor-title"><div class="row"><h2 id="editor-title"></h2><button id="dismiss" aria-label="Close">×</button></div>

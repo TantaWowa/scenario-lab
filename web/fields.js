@@ -1,33 +1,4 @@
 'use strict'
-const $ = (id) => document.getElementById(id)
-const esc = (value) =>
-  String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-const number = (v) => (v ?? 0).toLocaleString('en-US')
-const opts = (items) => items.map((k) => [k, k])
-const select = (
-  label,
-  name,
-  value,
-  options,
-  wide = false
-) => `<label class="${wide ? 'span' : ''}">${label}<select name="${name}">
-  ${options.map(([k, v]) => `<option value="${esc(k)}"${String(value ?? '') === String(k) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`
-const field = (label, name, value, type = 'text', attrs = '', wide = false) =>
-  `<label class="${wide ? 'span' : ''}">${label}<input type="${type}" name="${name}" value="${esc(value)}" ${attrs}></label>`
-const textField = (label, name, value, required = false) =>
-  field(label, name, value, 'text', required ? 'required' : '', true)
-const num = (label, name, value, min, max, required = true) =>
-  field(label, name, value, 'number', `min="${min}" max="${max}" ${required ? 'required' : ''}`)
-const csvList = (v) =>
-  v
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
 const dateAt = (day) => new Date(Date.parse(plan.startDate) + (day - 1) * 864e5).toISOString().slice(0, 10)
 const dayAt = (date) => 1 + (Date.parse(date) - Date.parse(plan.startDate)) / 864e5
 const pretty = (day) =>
