@@ -89,3 +89,92 @@ By default an actor's alias identifies the participant throughout the campaign. 
 `guest` and `reader` both bind to `jo`, who watches on TV and checks the phone the next day.
 Reuse requires the same persona and role. Give two different people distinct identities,
 even when their personas match.
+
+## Preview and run a journey
+
+Use the same definitions with either a standalone scenario or a campaign. These commands
+use the fictional in-memory festival. They make no network or model calls.
+
+```sh
+festival() {
+  node lab.mjs --definitions examples/definitions.json --capabilities examples/capabilities.json "$@"
+}
+festival --campaign festival --user jo --print
+festival --campaign festival --user jo --id opening --runners 2
+festival --scenario premiere --id solo
+```
+
+The preview is the exact JSON saved as `reports/opening/plan.json`. Inspect the attempts,
+typed observations and checks in `reports/opening/run.json`. Every attempted check links
+to its step, reading or snapshot with a relative JSON Pointer such as
+`run.json#/steps/2/facts/position`. A skipped action has no receipt. The CLI returns
+exit code 1 when a check fails. For example, change only the premiere’s expected position
+to 500 and use a new run ID. The player still reads 300 seconds. The failed check links to
+that value. The driver never sees the expectation.
+
+- The campaign supplies the start, days and seed. Standalone cases default to 2027-01-01,
+  their last required day and seed 316. Override these with `--start`, `--days` and `--seed`.
+  Shortening a run past a required event is an error.
+- `--user` selects a bound participant. Each selected scenario keeps its full required cast
+  and steps. Only the selected person runs daily habits. The preview explains omissions.
+- `--model weighted` uses daily probabilities. With `--model intent`, the local scorer
+  biases those odds using the goal, interests and habit descriptions. Each person's draws
+  are independent of the cast. When a habit overlaps a required step, the step wins.
+  Conflicting required steps for one person at the same instant must be rescheduled.
+- `--route` overrides the persona default. Explicit routes and actions with a single
+  supported route take precedence. Hybrid routing uses the existing seeded sampler.
+  Multiple runners can overlap visits at the same instant on independent resources.
+  A shared client screen stays serial. Each actor and logical device keeps its own session.
+
+## Connect an existing driver
+
+Use `--print` for any project. The standalone CLI only executes the fictional festival.
+Supply your own trusted driver in the consuming project to run a connected journey.
+Keep file loading and driver selection outside configuration.
+
+```js
+import { planJourney, runJourney, saveJourney } from '@tantawowa/scenario-lab'
+
+const plan = planJourney(definitions, capabilities, {
+  campaign: 'festival', user: 'jo', seed: 316, model: 'weighted'
+})
+const run = await runJourney(plan, adapter, { runners: 2 })
+await saveJourney('reports', 'opening', plan, run)
+if (!run.passed) process.exitCode = 1
+```
+
+Use the [clock and driver hooks](integration.md) including `advanceTo`, `confirm` and
+`perform`. Confirm the active `actor` and `at` before each action. Return an optional
+session alias from confirmation when it differs from the planned logical key. Use
+`deviceSessions` to preserve profiles and queued work. Keep tokens and private accounts
+out of receipts. Inspect [the fixture](../examples/festival.mjs) for a small working driver.
+
+A performer returns the actual `mode`, a nonempty `facts` object and optional
+`snapshots`, `image`, `video` or `passed`. Use a declared observation name for each
+measurement. A named capture requires a nonempty snapshot, for example a readback or
+a reference to a recorded artifact. The fixture uses state snapshots only.
+
+```js
+const receipt = {
+  mode: 'client+server',
+  facts: {
+    position: {
+      value: 300, source: 'device', at: '2028-02-28T19:05:00Z',
+      item: 'comet', unit: 's', session: 'screen-1'
+    }
+  },
+  snapshots: { player: { file: 'player.png' } }
+}
+```
+
+Read values back from the system. A client visit with observations needs a device
+reading, even if additional fields come from the server. Server visits take server
+readings. The festival labels its simulated source `fixture`. A failed client action
+stays failed. If a prerequisite check fails, its dependent action cannot run.
+
+Use the actual sample time in `at`. It must be between dispatch and the post-action
+clock read by `adapter.readTime()`, or exactly at dispatch without this hook. For a
+queued update, include the original `occurredAt` and later `receivedAt` on the reading.
+An earlier occurrence can be verified by a new readback at reconnect. A stale sample
+cannot satisfy a new check. Supply optional `actor`, `device`, `visitId` or `session`
+only for the confirmed identity. Use non-sensitive aliases for items and sessions.
