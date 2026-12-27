@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { template, saveRun, generatePeople, projects } from './index.mjs'
 
-if (!Object.keys(projects).length) await import('./examples/register.mjs')
+const standalone = !Object.keys(projects).length
+if (standalone) await import('./examples/register.mjs')
 const strings = [
   'plan',
   'project',
@@ -18,7 +19,9 @@ const strings = [
   'session-days',
   'evidence',
   'reports',
-  'add-users'
+  'add-users',
+  'compare-decisions',
+  'replay-decisions'
 ]
 const { values } = parseArgs({
   options: {
@@ -31,7 +34,19 @@ if (values.help) {
   console.log(`node lab.mjs [--plan file.json | --project ${Object.keys(projects).join('|')}] [--print]
   [--id unique-run-name] [--user v01|all] [--seed 316] [--start 2027-01-01]
   [--days 31] [--turn-days 1] [--model intent|weighted] [--add-users 10]
-  [--access-days 7] [--session-days 35] [--reports reports] [--evidence evidence.json]`)
+  [--access-days 7] [--session-days 35] [--reports reports] [--evidence evidence.json]
+node lab.mjs --compare-decisions local-port
+node lab.mjs --replay-decisions comparison.json`)
+  process.exit()
+}
+if ('compare-decisions' in values || 'replay-decisions' in values) {
+  if (!standalone || Object.keys(values).length !== 1) throw Error('Use the standalone fictional sample only')
+  const { compare, replay } = await import('./examples/decisions.mjs')
+  const report =
+    'compare-decisions' in values
+      ? await compare(values['compare-decisions'])
+      : replay(JSON.parse(await readFile(values['replay-decisions'], 'utf8')))
+  await new Promise((done) => process.stdout.write(JSON.stringify(report, null, 2) + '\n', done))
   process.exit()
 }
 if (values.plan && values.project) throw Error('Choose either a plan file or a project')
