@@ -38,7 +38,7 @@ node lab.mjs --project lantern --add-users 15 --days 120 --id sync</code></pre>
     <p>For an exact sequence with assertions, use a <strong>journey</strong>. A journey schedules visits and checks the readings a driver returns. The bundled festival project uses an in-memory driver, so you can practice diagnosing a failed check without a device.</p>
     <p>Start in a new, empty directory outside the checkout. Install the <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">npm package</a> and copy its example files so edits stay in your project.</p>
     <pre><code>npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.5
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.6
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 lab=./node_modules/.bin/scenario-lab

@@ -1,0 +1,251 @@
+#feature,.mobileTools{display:none}
+.board,aside,.pane,#rows,.line{min-height:0}
+.line{flex:1 1 0}
+.pane>*:not(.beats),.control,.calendar,.legend,nav,.profile{flex-shrink:0}
+.beats{overflow-y:auto;scrollbar-width:thin;min-height:0}
+.beat .copy{min-width:0}
+.control{flex-wrap:nowrap}
+@media(min-width:901px){
+.layout{height:clamp(642px,calc(100svh - 211px),1080px)}
+.pane{overflow-y:auto;scrollbar-width:thin}
+}
+@media(min-width:901px) and (max-height:925px){
+.layout{height:max(618px,calc(100svh - 190px))}
+:root{--rh:clamp(21px,calc((100svh - 362px)/22),25px)}
+.intro{margin:14px 0 16px}
+.control{height:55px}
+.calendar{height:54px}
+.legend{height:46px}
+.profile{padding:14px 18px}
+.profile .large{width:72px;height:75px}
+.beat{padding-block:8px}
+.pane{padding:13px 18px 15px}
+}
+@media(min-width:901px) and (max-height:855px){
+.layout{height:max(580px,calc(100svh - 142px))}
+header{height:50px}
+.intro{margin:12px 0 14px}
+h1{font-size:28px;margin-top:4px}
+:root{--rh:clamp(19px,calc((100svh - 298px)/22),25px)}
+nav{margin:10px 13px 0}
+nav button{height:27px}
+.profile{padding:11px 16px;gap:12px}
+.profile .large{width:65px;height:68px}
+h2{font-size:21px}
+.persona,.profile p{margin-top:3px;font-size:11.8px}
+.control,.calendar{height:51px}
+.legend{height:41px}
+.pane{padding:11px 16px 14px}
+.beat{padding-block:7px}
+.beats{margin:9px -5px}
+.narrative h2{font-size:20px;margin-top:10px}
+.moment{margin-bottom:10px;padding-block:7px}
+.moment img{height:44px}
+}
+@media(min-width:901px) and (max-height:770px){
+header{height:46px}
+.brand{font-size:17px}
+.brand>svg{width:28px}
+.right button{padding:6px 11px}
+.intro{margin:10px 0}
+.layout{height:max(572px,calc(100svh - 127px))}
+.control{height:49px}
+#play{height:34px}
+.calendar{height:48px}
+.legend{height:38px}
+.name{font-size:11.7px}
+.profile{padding:10px 14px;gap:11px}
+.profile .large{width:61px;height:64px}
+.profile p{line-height:1.3}
+.persona{font-size:11.5px}
+.beat .say{line-height:1.32;font-size:11.6px}
+.beat{padding:6px 6px}
+.beat .device{height:29px;width:29px}
+.beat .copy strong{font-size:13px}
+.pane{padding-block:10px}
+.beats{gap:1px}
+.primary{min-height:38px}
+.narrative h2{margin:7px 0 4px}
+.narrative p{font-size:12.5px}
+.storycap button{height:26px}
+}
+@media(min-width:901px) and (max-width:1100px){
+main{width:96vw}
+.layout{grid-template-columns:minmax(0,1fr) 335px;gap:11px}
+:root{--label:134px}
+.name{padding-inline:0 6px;gap:4px;font-size:11.5px}
+.name .devices .icon{width:11px}
+.name .portrait{width:19px}
+#stamp{gap:6px}
+#stamp strong{font-size:17px}
+#stamp span{font-size:11px}
+#legend button{padding:5px;font-size:11px}
+.track i::before{width:72%;left:14%}
+}
+@media(max-width:900px){
+header{height:54px;padding:0 3vw}
+main{width:94vw}
+.intro{margin:15px 0}
+#headline span{padding:0 9px}
+h1{font-size:28px}
+.layout{display:flex;flex-direction:column;gap:15px}
+.board,aside{border-radius:17px}
+.board{height:clamp(654px,74svh,816px)}
+aside{scroll-margin-top:9px}
+aside[data-view=person],aside[data-view=day]{height:min(795px,94dvh);min-height:442px}
+.mobileTools{display:flex;align-items:center;gap:7px;padding:9px 14px 0;font-size:12px;flex-shrink:0}
+.mobileTools button{font-size:12px;min-width:32px;height:31px;background:#f1f5ed;padding:0 5px}
+.mobileTools button#asidePlay{background:var(--pine);color:white}
+#toCalendar .icon{width:13px}
+#feature{display:flex;gap:12px;width:100%;text-align:left;justify-content:start;margin:4px 0 12px;background:white;border:1px solid #dae2d8;border-radius:15px;padding:8px 13px}
+#feature .portrait{background:color-mix(in srgb,var(--hue) 45%,white);width:41px;height:41px;border-radius:11px;padding:3px}
+#feature small{display:block;font-size:11px;color:#5f736a}
+#feature strong{font-size:15px;letter-spacing:-.35px}
+#feature .go{width:33px;height:33px;background:#21443b;color:white}
+.control{height:55px}
+.calendar{height:56px}
+.legend{height:45px}
+:root{--rh:24px;--label:154px}
+nav{margin-top:9px}
+#bars i{margin:0 .3px}
+.pane{padding:12px 18px 16px}
+.profile{padding:15px 17px}
+.profile .large{width:67px;height:72px}
+#aside .feed{min-height:100px}
+.script{padding:4px 2px 0 20px}
+.theatre,.inspect{grid-template-columns:1fr 1fr;padding:15px 17px 0}
+.inspect{padding-bottom:17px;gap:17px}
+.record{padding:1px 5px 6px 0}
+.stageTitle,.sceneKey{padding:12px 14px}
+.script p{font-size:15px}
+.script .eyebrow,.record .eyebrow{margin:18px 0 8px}
+.scast{padding-bottom:12px}
+.stageTitle{font-size:11px}
+}
+@media(max-width:740px){
+header #project,.slash{display:none}
+.intro{display:block}
+#headline{margin:7px 0 0;font-size:12px}
+#headline span:first-child{padding-left:0}
+#headline b{font-size:15px}
+:root{--label:121px;--rh:21px}
+.board{padding:0 13px;height:clamp(610px,72svh,692px)}
+.name{font-size:11.5px;gap:5px}
+.name .devices{display:none}
+.keyhead button{padding:5px 2px;gap:5px}
+.calendar{height:48px}
+.legend{height:auto;gap:0;flex-wrap:wrap;margin:8px -4px 6px}
+#legend button{padding:6px;font-size:11px}
+.control{gap:4px}
+#stamp{display:block;margin-left:5px;white-space:nowrap}
+#stamp strong{font-size:16px;line-height:1.2}
+#stamp span{display:block;font-size:11px}
+#play{min-width:75px}
+#speed{min-width:35px}
+#bars i{margin:0 .1px}
+#months button{font-size:9.5px}
+dialog{border-radius:18px;max-height:96dvh}
+.bar,dialog[data-kind=scene] .bar{padding:10px 14px;gap:7px}
+.bar strong{font-size:15.5px}
+.copylink span{display:none}
+.chain{padding:0 14px}
+.chain button{height:5px}
+.theatre,.inspect{display:flex;flex-direction:column;padding:10px 12px 0;gap:0}
+.theatre .stage,.inspect .stage{height:clamp(225px,37dvh,390px);min-height:0}
+.stageTitle,.sceneKey{padding:9px 13px;font-size:10.5px}
+.mediaControls{min-height:36px;padding:4px 9px 6px}
+.mediaControls button{font-size:11px;padding:5px 10px}
+.mediaControls .icon{height:14px;width:14px}
+.art{min-height:0;padding:0}
+.art .portrait{width:min(31%,15dvh);max-width:142px}
+.art strong{font-size:43px;margin-top:2px}
+.art>div:last-child{font-size:12px}
+.script,.record{padding:11px 5px 0}
+.record{max-height:unset;overflow:visible;padding-bottom:15px}
+.scast,.byline{padding:0 0 9px;gap:8px}
+.scast .portrait,.byline .portrait{width:37px;height:37px;border-radius:11px}
+.scast strong,.byline span{font-size:14px}
+.scast small,.byline small{font-size:11px}
+.scast button{padding:5px 9px}
+.script .eyebrow,.record .eyebrow{font-size:10px;margin:12px 0 5px;letter-spacing:1px}
+.script h2,.record h2,.run h2{font-size:24px}
+.script p,.record p{font-size:14px;line-height:1.37;margin:8px 0 11px}
+.figures,.breakdown{margin:9px 0;gap:5px}
+.figures div,.breakdown div{padding:8px}
+.figures small,.breakdown small{font-size:10.5px}
+.figures b,.breakdown strong{font-size:19px;margin-top:1px}
+.script .source{font-size:11px}
+.detailLink{margin:3px 0 0}
+.stepper{position:sticky;bottom:0;padding:9px 11px;background:#fff;gap:7px;border-top:1px solid var(--rule)}
+.stepper button{padding:7px 5px;font-size:12px;gap:3px}
+.stepper button .icon{width:14px}
+#scenePlay{min-width:83px;padding:10px 8px}
+.stepper span{font-size:11px}
+.expanded .theatre .stage,.expanded .inspect .stage{height:100%}
+.collection{padding:12px}
+.storytile{padding:13px 10px;gap:8px}
+.storytile .members{width:50px}
+.storytile .portrait{width:36px;height:36px;padding:2px;border-radius:10px}
+.storytile strong{font-size:16px}
+.storytile span>span:not(.portrait){font-size:12px}
+.storytile small{font-size:10.5px}
+.storytile .go{width:27px;height:27px}
+.storytile .go .icon{width:13px}
+.tabs{padding:11px 12px 0}
+.tabs button{font-size:12px;padding:8px 11px}
+.directory{grid-template-columns:1fr;padding:12px}
+.gallery{grid-template-columns:1fr 1fr;padding:12px;gap:6px}
+.run,.bio{padding:16px}
+.run .fine{font-size:12px}
+}
+@media(max-width:525px){
+header{height:49px;padding:0 11px;gap:5px}
+.brand{font-size:16px;letter-spacing:-.65px;gap:6px}
+.brand>svg{width:26px;height:26px}
+.right{gap:5px}
+.right button{padding:7px;font-size:11px;gap:4px}
+.right .icon{width:14px}
+main{width:calc(100% - 20px)}
+.intro{margin:13px 3px 10px}
+h1{font-size:clamp(21px,6.4vw,28px);margin-top:5px}
+.eyebrow{font-size:9.5px;letter-spacing:1px}
+#headline{margin-top:5px}
+#headline b{font-size:14px}
+#headline span{font-size:11.7px}
+#feature{padding:7px 11px;margin-bottom:10px;gap:9px}
+#feature .portrait{width:36px;height:36px}
+#feature strong{font-size:14px}
+#feature small{font-size:10.5px}
+:root{--rh:20px;--label:110px}
+.board{padding:0 11px;height:clamp(590px,calc(100svh - 232px),714px)}
+.name{font-size:11.2px;gap:4px;padding:0 2px 0 0}
+.line::before{inset-inline:-5px}
+.track i::before{left:11%;width:78%;border-radius:.65px}
+.track i.fault::before{border-radius:2px}
+#cast{font-size:11px}
+#stamp strong{font-size:14px}
+#stamp span{font-size:10px}
+#play{min-width:63px;font-size:12px;height:32px;gap:4px}
+#play .icon{width:13px}
+#speed{font-size:12px;min-width:29px}
+.control{gap:3px;height:50px}
+.control button{min-width:27px}
+.wave{height:17px}
+#legend{justify-content:space-between}
+#legend button{padding:7px 3px;font-size:10.3px;gap:4px}
+#legend i{width:7px;height:7px;border-radius:2px}
+#hint{display:none}
+footer{font-size:10px}
+}
+@media(max-width:372px){
+.right button .icon,#restart{display:none}
+.brand{font-size:15px}
+:root{--label:101px}
+.name{font-size:10.5px}
+.control{gap:5px}
+#legend button{font-size:9px}
+.stepper span{display:none}
+.tabs button{font-size:11.5px}
+}
+@media(max-width:525px) and (max-resolution:1.4dppx){.track i::before{left:0;width:1px}.track .many::before{width:1px}.track .fault::before{width:2px}}
+@media(max-width:380px){.figures div{padding:7px 5px}.figures b{font-size:17px}}

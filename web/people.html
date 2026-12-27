@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!--policy-->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Scenario Lab · People</title>
+<!--style-->
+</head>
+<body>
+<header><div class="brand"><svg viewBox="0 0 32 32" width="33" height="33" fill="none" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#14322e"/><path d="m7 9 10 7L7 23zm8 0 10 7-10 7" stroke="#d6fa83" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>Scenario Lab</div><span class="slash">/</span><span id="project"></span><div class="right"><button id="stories"></button><button id="numbers"></button></div></header>
+<main>
+  <div class="intro"><div><div class="eyebrow" id="intro"></div><h1 id="title"></h1></div><div id="headline"></div></div>
+  <button id="feature" hidden></button>
+  <div class="layout">
+    <section class="board" aria-label="People and calendar">
+      <div class="control"><button id="play"></button><div id="stamp"></div><div class="spacer"></div><button id="prev" aria-label="Previous day"></button><button id="next" aria-label="Next day"></button><button id="speed" title="Playback speed">1×</button><button id="restart" title="Go to start" aria-label="Go to start"></button></div>
+      <div class="calendar"><div class="keyhead"><button id="cast"></button></div><div class="overview"><div id="months"></div><div class="wave"><div id="bars"></div><input id="scrubber" type="range" min="1" value="1" aria-label="Day of simulation"></div></div></div>
+      <div id="rows"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+    <aside id="aside"></aside>
+  </div>
+  <footer><span id="note"></span><span>Scenario Lab</span></footer>
+</main>
+<div id="hint" hidden></div><dialog id="sheet"><div id="body"></div></dialog>
+<!--content-->
+</body>
+</html>

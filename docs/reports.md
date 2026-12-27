@@ -20,6 +20,22 @@ The offline file contains the selected run’s projected tables, checks, reading
 
 Call `journeyReport(plan, run, definition)` from `@tantawowa/scenario-lab` for the same complete result in memory. The definition is optional. Keep measurements and project files local. Use non-sensitive identifiers. Treat recorded text as untrusted data, render labels as text and review media before sharing.
 
+## Follow people over time
+
+Choose a person in the left column to follow their visits. Drag the calendar to another day, run the whole group at up to 8×, or play a short story. A **Multi** day means one person visited on more than one device. Select a day to see the devices and execution routes. A server visit can have a device profile without launching the app.
+
+After running the festival example above, export the three-day calendar with its opening story.
+
+```sh
+node lab.mjs --report reports/opening --html --people examples/highlights.json > people.html
+```
+
+The [highlights file](../examples/highlights.json) names the project, participants, actions and devices. The icon keys are `phone`, `tv`, `web`, `admin` and `other`. A story step contains the string visit ID, a heading and a caption. Select the first visit with `first`. The player reads the dates, actors and attachments from the saved run. Captions are editorial. Check them against the recorded actions.
+
+Pass `--report-definition` for a mapped receipt. The optional `fields` section in the highlights file extends its typed projection. For playback, map `from` and `target` to the plan, `first` and `screenStop` to app readings and `before` and `after` to saved progress in seconds. Use `resumed` only for an observed position before seeking. The optional `events` and `responses` collections add details to each visit.
+
+From Node, import `peopleReplay` from `@tantawowa/scenario-lab/people`. Call `peopleReplay(runPath, highlightsPath, reportDefinitionPath)` to get the same HTML. The third path is optional. Keep the highlights, projected fields, fictional names and reviewed attachments safe for everyone who receives the file. This standalone export embeds the data and opens without a server.
+
 ## Read the default report
 
 - `summary` counts planned and completed visits separately from passed, failed and missing results. A completed visit can fail a check. Late counts refer to visits with delayed observations. Retries and duplicates have separate counters.
