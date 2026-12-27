@@ -8,7 +8,7 @@ Use Node.js 22.15 or later and a POSIX shell. Start in an empty directory. Insta
 
 ```sh
 npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.7
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.8
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 lab=./node_modules/.bin/scenario-lab
@@ -45,6 +45,8 @@ In **Receipts**, choose **Build report**. The timeline and reviewed evidence ope
 1. Choose **Add section**, give it a name and set its position. In **Add view**, choose a trend, breakdown, total, count, comparison, transition, timeline or evidence list.
 2. Select the table and fields. For example, group a breakdown of visits by device. In a transition, match the same actor and item, require a change in device and compare the previous reading with the next one. Use Tab to reach controls, Enter to apply and Escape to cancel. Use **Edit** to move a view to another section or position.
 3. **Save layout** downloads a JSON definition. Use **Open layout** to restore it. **Export HTML** downloads a standalone copy with observations and available reviewed media. Check its contents before sharing.
+
+Studio applies session filters to the original session IDs. Keep saved layouts with these IDs private. For journeys with recorded locations, the standalone report replaces session IDs with numbered labels after calculating the results.
 
 To compare existing runs, launch Studio with one [report input](reports.md) per run. The optional definition can include project field declarations and an initial layout. Keep the same declarations when opening saved layouts.
 
