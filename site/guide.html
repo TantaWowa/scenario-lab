@@ -28,7 +28,7 @@ node lab.mjs --project lantern --add-users 15 --days 120 --id film-club</code></
     <h2 id="studio">Install and edit locally</h2>
     <p>In an empty folder, install <a href="https://www.npmjs.com/package/@tantawowa/scenario-lab">Scenario Lab from npm</a> and copy the fictional project. Use a POSIX shell with Node.js 22.15 or later.</p>
     <pre><code>npm init -y
-npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.4
+npm install --save-dev --save-exact @tantawowa/scenario-lab@0.2.5
 examples=node_modules/@tantawowa/scenario-lab/examples
 cp "$examples/definitions.json" "$examples/capabilities.json" .
 SCENARIO_LAB_PORT=0 ./node_modules/.bin/scenario-lab --studio --definitions definitions.json --capabilities capabilities.json</code></pre>
@@ -71,6 +71,7 @@ PLAYWRIGHT_ROOT=.local/browser node test/hybrid-edge.mjs</code></pre>
     <p>For your service, compare planned, attempted and observed counts. A failed assertion can have a receipt. An action skipped after a failure still counts in the plan.</p>
 
     <h2 id="media">Media</h2>
+    <p>For an editable journey, <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/locations.md">declare supported destinations and screenshot points</a>. A client can verify the visible item now and defer the screenshot. A later recreation keeps its own receipt.</p>
     <p>Use <code>advanceDuration</code> to sample important positions. This example moves a test clock through 90 minutes. Save it as an ES module in the checkout root.</p>
     <pre><code>import { advanceDuration, calendar } from './index.mjs'
 

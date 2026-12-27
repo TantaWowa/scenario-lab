@@ -30,6 +30,11 @@ try {
     if (preview) await page.screenshot({ path: preview + '-' + width + '.png', fullPage: true })
     const overflow = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])
     assert.equal(overflow[0], overflow[1])
+    if (await page.locator('#detail').isVisible())
+      assert.ok(await page.evaluate(() =>
+        document.querySelector('#personal-feed').getBoundingClientRect().bottom <=
+        document.querySelector('#detail').getBoundingClientRect().bottom
+      ), 'Personal history must fit in the profile panel at ' + width + 'px')
     return page
   }
   const page = await visit(1440, 960)

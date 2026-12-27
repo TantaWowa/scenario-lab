@@ -44,6 +44,7 @@ and an `actions` object keyed by action ID. Each action can declare the followin
 | `parameters` | Named inputs. Set `required: true` on each mandatory field. |
 | `observations` | Named facts a driver can independently read back after this action. |
 | `captures` | Names of supported capture points, such as `player` and `shelf`. |
+| `points` | Named screenshot points mapped to [supported destinations](locations.md) in the project. |
 
 Each parameter or observation declares a `type` of `string`, `boolean`, `integer` or
 `number`. Strings need nonblank text. Numbers must be finite and integers must be safe.
@@ -78,6 +79,8 @@ field names. Start with a letter and avoid names from the JavaScript object prot
   Tolerance is an inclusive, nonnegative absolute difference. A missing observation fails all
   comparisons, including negative ones. An optional `captures` list requests named evidence.
   Expectations and capture requests are plans. Only a driver can supply observations and media.
+- To verify a screen after an action, select one [named point and timing](locations.md) with
+  `"capture": { "point": "paused", "timing": "deferred" }`. Leave it out for older projects.
 
 ## Assemble a campaign
 

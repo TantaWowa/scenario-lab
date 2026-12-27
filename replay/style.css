@@ -588,6 +588,7 @@ dialog {
 #detail {
   display: flex;
   flex-direction: column;
+  min-height: min-content;
 }
 #detail > .section-head:first-child {
   height: 52px;
