@@ -21,7 +21,46 @@ Use `kind: 'media'` for playback, downloads, title availability and editorial ch
 
 Call `study(plan)` for the deterministic simulation and `scenarioFor(ledger)` for ordered events. Only drive events that represent inputs. Derived outcomes such as an expected refresh should become assertions when the system owns the decision. Keep the original seed, dates and actions for comparisons. Never substitute a direct API action for a failed UI action.
 
-Use `drive({name,seed,actors,events}, adapter, {speed, signal, onStep})` or your existing test runner. Each event has an actor key, zoned `at` and action. Implement `adapter.advanceTo(iso)` and `perform(event, actor, id)`. Return `{facts}` with measurements and optional `image` or `video`. The optional `react` hook can return later events. A clock failure stops dispatch. Save failures even when evidence capture also fails.
+Use the same project definition for either scope. For example, a workshop with one starter member can generate three more and run just the starter or the whole group.
+
+```js
+import { registerProject, template, generatePeople, study, scenarioFor, drive } from '@tantawowa/scenario-lab'
+import workshop from './workshop.mjs'
+
+const plan = template(registerProject(workshop))
+plan.seed = 97
+plan.scenario.players.push(...generatePeople(plan, 3))
+for (const scope of ['v01', 'all']) {
+  const script = scenarioFor(study({ ...plan, scope }))
+  script.events = script.events.filter(({ action }) => Object.hasOwn(workshop.actions, action.kind))
+  const sandbox = await startFreshWorkshop()
+  const run = await drive(script, {
+    advanceTo: (at) => sandbox.advanceTo(at),
+    async confirm({ actor }) {
+      await sandbox.selectMember(actor)
+      return { actor: await sandbox.currentMember(), at: await sandbox.readTime() }
+    },
+    async perform({ action }) {
+      await sandbox.apply(action)
+      const facts = await sandbox.readBooking()
+      return { facts, passed: await sandbox.matches(action, facts) }
+    }
+  }, { requireConfirmation: true })
+  console.log(scope, run.coverage, run.passed)
+}
+```
+
+The application supplies `startFreshWorkshop()` and its sandbox. Keep those hooks outside the serializable plan. Each event has an actor key, zoned `at` and action. Both `confirm(event, actor, id)` and `perform(event, actor, id)` receive the registered actor and dispatch ID alongside the event. Read the active identity and clock from the target after switching, even when consecutive timestamps match. A mismatch stops the run before the action. Set `requireConfirmation: true` to stop even when the hook is missing. Existing adapters that omit both run without this check.
+
+Return a nonempty `facts` object from an independent readback, plus optional `image` or `video`. Return `passed: false` when the observation contradicts the expected result. Use `onStep` in the options to save each step. Keep the original script for comparison.
+
+- `coverage.planned` counts the events supplied to `drive`, including those left after an early stop. Each dispatched step has a zero-based `planIndex` into that input.
+- `coverage.attempted` counts calls to `perform`. A failed clock or identity check leaves `step.attempted` false.
+- `coverage.observed` counts attempts with a receipt, including failed expectations. Check `step.observed` before using facts. Diagnostic captures from `failureEvidence` do not count. Check `run.passed` and `step.error` for failures.
+
+Optional `react` events carry a `parent` dispatch ID instead of a plan index. Their attempts and observations stay on those steps and never inflate the original plan's coverage.
+
+### Targets
 
 - **Server only** — reset disposable data, authenticate through that service, execute the action and independently read the stored result.
 - **Client + server** — reserve a test device, use the actual app, capture a screen reading and correlate the request with a server readback by user, subject, kind and time. Record how the client was operated, including direct calls to app actions, high-level UI input and substituted media samples.
