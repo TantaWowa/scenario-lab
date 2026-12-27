@@ -1,12 +1,15 @@
 const quoteRow=(label,value,cls='')=>`<div class="dataRow ${cls}"><span>${x(label)}</span><strong>${x(value)}</strong></div>`
 const numeric=t=>Number.isFinite(t)?shortTime(t):'—'
-const initials=v=>x(crew.get(v.actor).name)
 function narrative(v){
  const p=crew.get(v.actor)
  const name=x(firstName(p))
- if(failed(v))return `${name} expected ${numeric(v.from)}. The first start was ${numeric(v.first)}. ${v.retries?'A retry opened at '+numeric(v.playing)+'. The first result still counts as a missed start.':''}`
+ if(missedStart(v))return `${name} expected ${numeric(v.from)}. The first start was ${numeric(v.first)}. ${v.retries?'A retry opened at '+numeric(v.playing)+'. The first result still counts as a missed start.':''}`
+ if(failed(v))return `The recorded “${x(v.action)}” action failed for ${name}. Check the plan and observations for details.`
+ if(!v.attempted)return `This action was planned for ${name}. No attempt was recorded.`
+ if(!v.completed)return `An attempt was recorded for ${name} without a final result.`
  const curated=stories.flatMap(s=>s.steps).find(([id])=>id===v.visitId)
  if(curated)return x(curated[2])
+ if(v.source==='fixture')return `The fixture recorded the “${x(v.action)}” action for ${name}.`
  if(v.action==='play'){
   if(v.format==='live')return v.source==='device'?`${name} opened a live broadcast. The app sampled the stream from ${numeric(v.first)} to ${numeric(v.screenStop)}. These are live player readings. There is no saved resume point.`:`The server recorded ${name} joining a live programme. There is no saved resume point.`
   if(v.source==='server')return `The server recorded ${name}’s progress${v.handoff?' after a change of device':''}. The saved position went from ${numeric(v.before)} to ${numeric(v.after)}. No app was opened.`
@@ -26,7 +29,7 @@ function details(v){
   if(!live)stamp('Planned start',v.from)
   if(!live)stamp('Planned stop',v.target)
   stamp('Resume before seeking',v.resumed)
-  if(Number.isFinite(v.first))add(live?'First live reading':Number.isFinite(v.resumed)?'First reading after seek':'First app reading',shortTime(v.first)+' · '+v.first.toFixed(2)+' s',failed(v)?'danger':'')
+  if(Number.isFinite(v.first))add(live?'First live reading':Number.isFinite(v.resumed)?'First reading after seek':'First app reading',shortTime(v.first)+' · '+v.first.toFixed(2)+' s',missedStart(v)?'danger':'')
   if(v.retries)stamp('Retry',v.playing)
   stamp(live?'Last live reading':'Last app reading',v.screenStop)
   if(!live)stamp('Server after',v.after)
@@ -34,13 +37,16 @@ function details(v){
   if(v.source==='server')add('App playback','Not exercised')
  }else{
   const r=receipts[v.visitId]?.[0]
-  add('Planned action',L.actions[v.action]||v.action)
+  add('Planned action',v.action)
   if(v.viewer&&v.viewer!==v.actor)add('Viewer',crew.get(v.viewer)?.name??v.viewer)
   if(r?.kind)add('Recorded action',L.actions[r.kind]||r.kind)
   if(r?.observed)add('In app','Observed')
   if(r?.stored)add('Server receipt','Stored')
   if(r?.read)add('Read back','Yes')
   if(r?.matched!==undefined)add('Response',r.matched?'Matched':'Unexpected')
+ }
+ for(const test of v.checks.filter(check=>check.passed===false)){
+  add(test.name,test.missing?'Missing observation':'Failed','danger')
  }
  if(v.expired||v.serviceExpired)add('Session expired','Yes')
  if(v.renewed||v.serviceRenewed)add('Session refreshed','Yes')
@@ -56,7 +62,7 @@ function activity(v){
  if(!linked.length)return ''
  const lines=linked.map(r=>{
   const name=String(r.kind||'Event').replace(/^PLAYBACK_/,'').replaceAll('_',' ').toLowerCase()
-  const dateTime=s=>date(1+Math.round((midnight(s)-start)/dayMs))+' · '+s.slice(11,19)
+  const dateTime=s=>date(1+Math.round((midnight(s)-start)/dayMs))+' · '+utc(s).slice(11,19)
   const ref=r.visitId===v.visitId?r.originVisitId:r.visitId
   const link=r.late&&ref!==v.visitId&&events.has(ref)?`<button data-visit="${x(ref)}">${r.visitId===v.visitId?'From':'Arrived at'} #${x(ref)} ${icon('arrow')}</button>`:''
   return `<div class="trace"><div><strong>${x(name)} ${Number.isFinite(r.seconds)?shortTime(r.seconds):''}</strong><small>${dateTime(r.at)}${r.late&&r.receivedAt?'<br>Received '+dateTime(r.receivedAt):''}</small></div>${link}</div>`
@@ -82,13 +88,13 @@ function showVisit(v,asset='clip',back){
   if(panel!=='day')panel='person'
   selected=v;day=v.day;current=owner;render()
  }
- const coverage=`${x(src(v))} · ${x(device(v).label)}${v.source==='server'&&v.role!=='editor'?' profile':v.source==='device'?' simulator':''}`
+ const coverage=`${x(src(v))} · ${x(device(v).label)}${v.source==='server'&&v.role!=='editor'?' profile':''}`
  const position=v.format==='live'?'Live programme':v.action==='play'?v.format==='episode'?'Episode':'Programme':title(v)===phrase(v)?'Activity':phrase(v)
  present('visit',breadcrumb('Action #'+v.visitId,slugOf(v))+`<div class="inspect">
   ${mediaFrame(v,asset)}
   <div class="record">
     <button class="byline" data-focus="${x(owner.id)}">${nod(owner)}<span>${x(owner.name)}<small>${date(day)} · ${clock(v)} UTC · Day ${day}</small></span>${icon('forward')}</button>
-    <div class="eyebrow">${x(position)}${failed(v)?' · Missed start':''}</div>
+    <div class="eyebrow">${x(position)}${failed(v)&&position!==failureLabel(v)?' · '+failureLabel(v):''}</div>
     <h2>${x(title(v))}</h2>
     <p>${narrative(v)}</p>
     ${factCards(v)}
@@ -103,7 +109,7 @@ function daySpotlight(rows){
  if(!rows.length)return ''
  const feature=[rows.find(failed),rows.find(v=>v.role==='editor'),rows.find(attached),rows.find(v=>v.thread),rows.find(v=>v.handoff),rows.find(v=>v.source==='device'),rows[0]].find(Boolean)
  const p=crew.get(feature.actor)
- const label=feature.role==='editor'?'From the editors':failed(feature)?'Missed start':attached(feature)?'On screen':feature.handoff?'Across devices':'In focus'
+ const label=failed(feature)?failureLabel(feature):feature.role==='editor'?'From the editors':attached(feature)?'On screen':feature.handoff?'Across devices':'In focus'
  return `<button class="spot" data-visit="${x(feature.visitId)}" style="--tint:${p.color}"><span class="mini">${x(label)} · ${clock(feature)}</span>
  <span>${nod(p)}<span><strong>${x(p.name)}</strong>${x(phrase(feature))}${title(feature)!==phrase(feature)?' · '+x(title(feature)):''}</span>${icon('forward')}</span></button>`
 }
@@ -161,11 +167,12 @@ function changes(){
 }
 function numbers(){
  returnTo=undefined
- const total=visits.length,missed=visits.filter(failed),server=visits.filter(v=>v.source==='server')
+ const total=visits.length,missed=visits.filter(missedStart),otherFailures=visits.filter(v=>failed(v)&&!missedStart(v)),server=visits.filter(v=>v.source==='server')
  const app=visits.filter(v=>v.source==='device'),editor=server.filter(v=>v.role==='editor').length
  const log=data.log||[]
+ const remaining=visits.filter(v=>!['server','device'].includes(v.source))
  const stat=(value,label)=>`<div><strong>${fmt(value)}</strong><small>${x(label)}</small></div>`
- const breakdown=Object.values(groupBy(app,v=>v.device)).map(rows=>quoteRow(device(rows[0]).label+' simulator',fmt(rows.length))).join('')
+ const breakdown=Object.values(groupBy(app,v=>v.device)).map(rows=>quoteRow(device(rows[0]).label,fmt(rows.length))).join('')
  const count=f=>fmt(visits.filter(f).length)
  const span=Number.isFinite(data.run.elapsed)?shortTime(data.run.elapsed/1000):null
  const notes=span?`${span} elapsed · ${data.run.workers||1} runners`:''
@@ -174,10 +181,11 @@ function numbers(){
   <p>${x(L.context)}</p>
   <div class="breakdown">${stat(summary.planned,'Planned')}${stat(summary.completed,'Completed')}${stat(summary.passed,'Passed')}${stat(summary.failed,'Failed')}</div>
   ${notes?`<div class="source">${x(notes)}</div>`:''}
-  <h3>Where actions ran</h3><div class="meter"><i style="width:${100*app.length/total}%"></i></div>
+  <h3>Where actions ran</h3><div class="meter" ${!app.length&&!server.length?'hidden':''}><i style="width:${100*app.length/Math.max(1,app.length+server.length)}%"></i></div>
   <div class="split"><b>${fmt(app.length)} in apps</b><b>${fmt(server.length)} server only</b></div>
-  ${breakdown}${quoteRow('Viewer API',fmt(server.length-editor))}${quoteRow('Editor API',fmt(editor))}
+  ${Object.values(groupBy(remaining,v=>v.source)).map(rows=>quoteRow(src(rows[0]),fmt(rows.length))).join('')}${breakdown}${quoteRow('Viewer API',fmt(server.length-editor))}${quoteRow('Editor API',fmt(editor))}
   ${missed.length?`<h3>First starts that missed</h3><p>A successful retry never replaces the original result. Select an action for the readings.</p>${missed.map(v=>rowButton(v,true,true)).join('')}`:''}
+  ${otherFailures.length?`<h3>Failed actions</h3>${otherFailures.map(v=>rowButton(v,true,true)).join('')}`:''}
   ${changes()}
   <h3>Across the season</h3>
   ${quoteRow('Viewing sessions',count(v=>v.action==='play'))}
