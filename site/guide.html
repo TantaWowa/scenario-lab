@@ -1,0 +1,88 @@
+<div class="guide">
+  <nav aria-label="On this page">
+    <p class="label">On this page</p>
+    <a href="#start">Quick start</a>
+    <a href="#modes">Modes</a>
+    <a href="#project">Project</a>
+    <a href="#web">Web</a>
+    <a href="#native">Native</a>
+    <a href="#backend">Backend</a>
+    <a href="#media">Media</a>
+    <a href="#time">Time</a>
+    <a href="#safety">Isolation</a>
+  </nav>
+  <article>
+    <h1>Integration guide</h1>
+    <p>Start with a film club. Then bring one question from your own app, such as whether a late offline save can replace newer progress.</p>
+
+    <h2 id="start">Quick start</h2>
+    <p>Use Git and Node.js 22.15 or later. The simulator runs locally with no install step or model API key.</p>
+    <pre><code>git clone https://github.com/TantaWowa/scenario-lab.git
+cd scenario-lab
+node lab.mjs --project lantern --add-users 15 --days 120 --id film-club</code></pre>
+    <p>This adds 15 people to the five in the starter. Open <code>reports/film-club/replay.html</code> in a browser. On day four, select Jo Vale. The older phone update should leave the web position at 5:00. Compare with the <a href="summary.html">sample report</a>. Choose a fresh <code>--id</code> for each run.</p>
+    <pre><code>npm start</code></pre>
+    <p>Open <code>http://127.0.0.1:5191</code> to edit a goal, add people or schedule a visit. If the port is busy, set <code>SCENARIO_LAB_PORT</code> and use the printed URL. Stop the local editor with <kbd>Ctrl</kbd> + <kbd>C</kbd>.</p>
+
+    <h2 id="modes">Choose what to run</h2>
+    <dl>
+      <dt>Simulated</dt><dd>Predict actions, state changes and captures from a seeded plan. The <a href="index.html#demo">film club</a> uses this mode. Nothing touches an app.</dd>
+      <dt>Server-only</dt><dd>Drive an isolated service directly. Read back the stored effect for each action. This can verify a write, while the UI remains untested.</dd>
+      <dt>Connected</dt><dd>Use <code>client+server</code> to operate a test build. Compare the client reading with an independent server receipt for the same person, item and instant.</dd>
+      <dt>Hybrid</dt><dd>Use one clock and sandbox. Route milestones and a seeded sample through the app. Send the other visits to the API. Keep device caches and offline queues separate. Record failed client actions on their original route.</dd>
+    </dl>
+
+    <h2 id="project">Your first project</h2>
+    <p>Pin a reviewed commit of Scenario Lab as a development dependency. Copy the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/workshop.mjs">workshop example</a> into your test directory. Give one person a goal and one action with a measurable result.</p>
+    <p>Save this file beside your <code>workshop.mjs</code> and run it with Node. It builds a script without starting a service.</p>
+    <pre><code>import { registerProject, template, study, scenarioFor }
+  from '@tantawowa/scenario-lab'
+import workshop from './workshop.mjs'
+
+const plan = template(registerProject(workshop))
+const script = scenarioFor(study({ ...plan, seed: 97 }))
+console.log(script.events[0])</code></pre>
+    <p>Pass only input events to <code>drive</code>. A booking is an input. A confirmation is something to check. Implement <code>advanceTo</code>, <code>confirm</code> and <code>perform</code> in your test adapter. Require identity and clock confirmation before dispatch. Return facts from a separate readback. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/integration.md">adapter contracts</a>.</p>
+
+    <h2 id="web">Web</h2>
+    <p>With Microsoft Edge installed, run the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/test/hybrid-edge.mjs">loopback journal</a>. These commands use a POSIX shell. Playwright is optional for the simulator.</p>
+    <pre><code>npm install --prefix .local/browser playwright
+PLAYWRIGHT_ROOT=.local/browser node test/hybrid-edge.mjs</code></pre>
+    <p>Check the seven visits in each mode. The connected and hybrid runs use separate phone and tablet browser contexts. The phone’s offline draft should survive the tablet edit until reconnect. Use <code>browserSessions</code> with a loopback origin in your own driver.</p>
+
+    <h2 id="native">Native apps</h2>
+    <pre><code>node examples/device.mjs</code></pre>
+    <p>The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/device.mjs">in-memory app</a> switches two people on a shared phone. A cold start keeps the account. Resume also restores the route. In a test build, implement <code>open</code> and <code>capture</code> for <code>deviceSessions</code>. Switch the whole profile, including cookies, downloads and queued edits. Check the visit ID and active account before accepting a late reply.</p>
+
+    <h2 id="backend">Backend</h2>
+    <pre><code>npm run build:site</code></pre>
+    <p>Open <code>dist/evidence.html</code> or <a href="evidence.html">inspect the receipts here</a>. The <a href="https://github.com/TantaWowa/scenario-lab/blob/main/examples/progress.mjs">SQLite adapter</a> submits four film updates and queries the saved row after each one. It compares the original viewing times, even when an update arrives later.</p>
+    <p>For your service, compare planned, attempted and observed counts. A failed assertion can have a receipt. An action skipped after a failure still counts in the plan.</p>
+
+    <h2 id="media">Media</h2>
+    <p>Use <code>advanceDuration</code> to sample important positions. This example moves a test clock through 90 minutes. Save it as an ES module in the checkout root.</p>
+    <pre><code>import { advanceDuration, calendar } from './index.mjs'
+
+await advanceDuration({
+  at: '2027-01-04T08:00:00Z', seconds: 5400,
+  thresholds: [60, 4860], maxSamples: 4,
+  clock: calendar(),
+  sample: ({ at, elapsed }) =&gt; console.log(at, elapsed)
+})</code></pre>
+    <p>Replace the log with a player test hook and an independent position read. Include the start separately. Accelerated samples skip real buffering and decoding. Run a short real-time playback control too.</p>
+
+    <h2 id="time">Time control</h2>
+    <pre><code>node examples/clock.mjs
+node lab.mjs --compare-runners 3</code></pre>
+    <p>The first example crosses leap day, checks expiry and detects a frozen database clock. The second compares serial and concurrent reading histories. Use one <code>calendar</code> with participants for the app, service and database. Wait for pending writes before advancing. Verify timestamps with <code>verifyClock</code> and keep wall time for deadlines.</p>
+
+    <h2 id="safety">Keep production isolated</h2>
+    <ul>
+      <li>Use a disposable database, fictional identities and test builds. Stop before the first action if the environment or destination is unexpected.</li>
+      <li>Allow only sandbox traffic. Block real sign-in providers, payments, messaging and analytics. Leave system clocks alone.</li>
+      <li>Keep credentials out of plans and reports. Skip captures on sensitive screens. Inspect every exported file before sharing it.</li>
+      <li>Reset between comparison runs. Keep the same sandbox throughout a hybrid run. Release devices and destroy temporary profiles afterward.</li>
+    </ul>
+    <a href="index.html#demo">← Back to the film club</a>
+  </article>
+</div>

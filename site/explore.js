@@ -1,0 +1,121 @@
+'use strict'
+const $ = (id) => document.getElementById(id)
+const { people, daily, events, receipts } = JSON.parse($('club').textContent)
+const byId = new Map(people.map((person) => [person.id, person]))
+const max = Math.max(...daily.map((row) => row.events))
+const time = (seconds) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+let person = people[0]
+let day = 4
+
+function element(tag, text) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+
+function eventRow(row) {
+  const detail = document.createElement('details')
+  const title = document.createElement('summary')
+  const heading = element('strong', row.summary)
+  const device = row.previousDevice && row.previousDevice !== row.device
+    ? row.previousDevice + ' → ' + row.device
+    : row.device
+  const progress = row.from == null ? '' : ' · ' + time(row.from) + ' → ' + time(row.to)
+  const who = person ? '' : byId.get(row.player).name + ' · '
+  heading.append(element('small', who + device + progress))
+  title.append(element('time', row.at.slice(11, 16)), heading)
+  detail.append(title, element('p', row.at.slice(11, 19) + ' UTC · ' + row.reason))
+  return detail
+}
+
+function active(direction) {
+  for (let index = day + direction; index >= 1 && index <= daily.length; index += direction)
+    if (events.some((row) => row.day === index && (!person || row.player === person.id))) return index
+}
+
+function show(nextDay) {
+  day = nextDay
+  const selected = daily[day - 1]
+  const date = new Date(selected.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  $('date').textContent = date
+  $('day').textContent = 'Day ' + day + ' / ' + daily.length
+  $('seek').value = day
+  $('seek').setAttribute('aria-valuetext', date + ', ' + selected.events + ' events')
+  $('back').disabled = day === 1
+  $('forward').disabled = day === daily.length
+  for (const [i, bar] of Array.from($('chart').children).entries()) bar.classList.toggle('past', i < day)
+  const rows = events.filter((row) => row.day === day && (!person || row.player === person.id))
+  $('name').textContent = (person?.name ?? 'Everyone') + ' · ' + date
+  const count = rows.length + (rows.length === 1 ? ' event' : ' events')
+  $('stats').textContent = count + ' today · UTC' + (person ? ' · ' + person.days + ' active days in this run' : '')
+  $('events').replaceChildren(...rows.map(eventRow))
+  $('events').scrollTop = 0
+  if (!rows.length) $('events').append(element('p', 'A quiet day. Use the arrows above to find activity.'))
+  $('earlier').disabled = !active(-1)
+  $('later').disabled = !active(1)
+  $('proof').hidden = person !== people[0] || day > 5
+  $('all').setAttribute('aria-pressed', String(!person))
+  for (const [i, button] of Array.from($('people').children).entries()) {
+    button.setAttribute('aria-pressed', String(people[i] === person))
+    button.tabIndex = people[i] === (person ?? people[0]) ? 0 : -1
+  }
+}
+
+function choose(nextPerson) {
+  person = nextPerson
+  const here = events.some((row) => row.day === day && (!person || row.player === person.id))
+  show(here ? day : active(1) ?? active(-1) ?? day)
+}
+
+$('totals').textContent = people.length + ' fictional people · ' + daily.length + ' days · ' +
+  events.length.toLocaleString('en-US') + ' events'
+for (const [index, row] of daily.entries()) {
+  const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect')
+  const height = Math.max(3, Math.round(54 * row.events / max))
+  bar.setAttribute('x', index * 10 + 1)
+  bar.setAttribute('width', 7)
+  bar.setAttribute('height', height)
+  bar.setAttribute('y', 60 - height)
+  bar.setAttribute('rx', 2)
+  $('chart').append(bar)
+}
+for (const [index, member] of people.entries()) {
+  const button = document.createElement('button')
+  button.innerHTML = avatar(index)
+  button.append(element('span', member.name.split(' ')[0]))
+  button.setAttribute('aria-label', member.name)
+  button.title = member.name + ' · ' + member.persona
+  button.onclick = () => choose(member)
+  button.onkeydown = (key) => {
+    const columns = matchMedia('(max-width:760px)').matches ? 1 : 5
+    const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns, Home: -index, End: people.length - index - 1 }
+    if (!Object.hasOwn(moves, key.key)) return
+    key.preventDefault()
+    const next = (index + moves[key.key] + people.length) % people.length
+    choose(people[next])
+    $('people').children[next].focus()
+  }
+  $('people').append(button)
+}
+for (const row of receipts) {
+  const tr = document.createElement('tr')
+  const link = element('a', row.day)
+  link.href = '#demo'
+  link.setAttribute('aria-label', 'Jo on day ' + row.day)
+  link.onclick = () => {
+    person = people[0]
+    show(row.day)
+  }
+  const cell = document.createElement('td')
+  cell.append(link)
+  if (row.seconds !== row.stored) tr.className = 'late'
+  tr.append(cell, element('td', row.device), element('td', time(row.seconds)), element('td', time(row.stored)))
+  $('writes').append(tr)
+}
+$('all').onclick = () => choose(null)
+$('seek').oninput = () => show($('seek').valueAsNumber)
+$('back').onclick = () => show(day - 1)
+$('forward').onclick = () => show(day + 1)
+$('earlier').onclick = () => show(active(-1))
+$('later').onclick = () => show(active(1))
+show(day)
