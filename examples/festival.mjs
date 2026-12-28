@@ -32,16 +32,13 @@ export function festivalDriver() {
   return {
     fixture: true,
     advanceTo: clock.advanceTo,
-    readTime: clock.now,
-    async confirm(event) {
-      const { actor, mode, device } = event
-      if (mode === 'server-only') return { actor, mode, at: clock.now() }
-      if (!screens.has(device)) screens.set(device, screen())
-      const local = await screens.get(device)(event)
-      active.set(event.visitId, { local, device, visitId: event.visitId })
-      return { actor: local.actor, mode, at: clock.now() }
-    },
-    perform({ action, mode, params, actor, visitId, captures }) {
+    async perform(event) {
+      const { actor, mode, device, action, params, visitId, captures } = event
+      if (mode !== 'server-only') {
+        if (!screens.has(device)) screens.set(device, screen())
+        const local = await screens.get(device)(event)
+        active.set(visitId, { local, device, visitId })
+      }
       const client = active.get(visitId)
       const local = client?.local
       const reading = (value, extra) => ({ value, source: 'fixture', at: clock.now(), ...extra })

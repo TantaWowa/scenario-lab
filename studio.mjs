@@ -1,7 +1,9 @@
 import { createServer } from 'node:http'
-import { journeyStudio } from './lib/journey-studio.mjs'
+import { exportReplay, sendAsset } from './lib/people-export.mjs'
+import { peoplePage, captureMedia } from './lib/people-replay.mjs'
+import { local, journeyStudio } from './lib/journey-studio.mjs'
 import { reportStudio } from './lib/report-studio.mjs'
-import { verification } from './lib/verification.mjs'
+import { connectedRun } from './lib/connected-run.mjs'
 import { readFile, readdir } from 'node:fs/promises'
 import { resolve, join, extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -49,7 +51,7 @@ const runKey = /^[a-z0-9][a-z0-9-]{0,71}$/
 const studioPolicy =
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 const reportPolicy =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 const short = (id, s) => ({
   id,
   title: s.title,
@@ -66,8 +68,6 @@ const short = (id, s) => ({
   totals: s.totals,
   created: s.created,
   elapsedMs: s.elapsedMs,
-  checks: s.checks.length,
-  passed: s.checks.filter((c) => c.passed).length,
   omitted: s.omitted
 })
 
@@ -101,6 +101,7 @@ async function body(req) {
 }
 
 export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver, replayDriver, runs, reportDefinition } = {}) {
+  folder = resolve(folder)
   const journey = definitions !== undefined || (capabilities !== undefined && !runs) || createDriver
     ? journeyStudio({ folder, definitions, capabilities, createDriver })
     : null
@@ -117,7 +118,7 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
     }
   }
   const pages = journey ? { ...journeyAssets, ...reportAssets } : runs ? { ...reportAssets, '/': 'web/report.html' } : assets
-  const app = verification(folder, adapter)
+  const app = connectedRun(folder, adapter)
   return createServer(async (req, res) => {
     const host = '127.0.0.1:' + req.socket.localPort
     function send(status, payload, mime = 'application/json', policy = studioPolicy) {
@@ -144,6 +145,9 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
       if (req.method === 'POST') {
         if (req.headers.origin !== 'http://' + host || req.headers['content-type'] !== 'application/json')
           return blocked()
+        const control = path.match(/^\/api\/live\/(preview|start|stop|save|resume|transfer)$/)
+        if (control && adapter?.controls)
+          return send(200, await app.control(control[1], await body(req)))
         if (reports) {
           if (replayDriver && ['/api/report/targets', '/api/report/reopen'].includes(path)) {
             const data = await body(req)
@@ -169,7 +173,7 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
           if (action[1] === 'run') reports.add(join(folder, result.id))
           return send(action[1] === 'run' ? 201 : 200, result)
         }
-        if (path === '/api/verify' && app.start) {
+        if (path === '/api/replay' && app.start) {
           const input = await body(req)
           if (typeof input?.id !== 'string' || !runKey.test(input.id) || Object.keys(input).length !== 1)
             return blocked()
@@ -181,12 +185,52 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
           study(data)
           return send(200, { valid: true })
         }
-        if (path === '/api/generate') return send(200, generatePeople(data.plan, data.count))
+        if (path === '/api/generate') return send(200, generatePeople(data.plan, data.count, data.source))
         const id = 'run-' + Date.now() + '-' + randomUUID().slice(0, 6)
         const s = await saveRun(folder, id, data)
         return send(201, short(id, s))
       }
       if (req.method !== 'GET') return blocked()
+      if (path === '/live' || (['/', '/personas', '/routines', '/scenarios', '/preview', '/reports'].includes(path.split('?')[0]) && adapter?.controls))
+        return send(200, Buffer.from(peoplePage(adapter?.controls ?? null, true)),
+        'text/html', reportPolicy + "; connect-src 'self'")
+      if (path === '/api/controls' && adapter?.controls) return send(200, adapter.controls)
+      if (path === '/api/live/runs') {
+        const dirs = await readdir(folder, { withFileTypes: true }).catch(() => [])
+        const ids = []
+        for (const dir of dirs) {
+          if (!dir.isDirectory() || !runKey.test(dir.name)) continue
+          try {
+            const file = join(folder, dir.name, 'activity.json')
+            const { mtimeMs } = local(file)
+            const { run, summary, labels, visits = [] } = JSON.parse(await readFile(file))
+            ids.push({ id: dir.name, mtimeMs, caption: labels?.caption, seed: run.seed, stopped: run.stopped, days: run.days,
+              checksum: run.checksum, manual: visits.find(v => v.manual)?.visitId,
+              losses: visits.filter(v => v.session?.lost).length, recoveries: visits.filter(v => v.session?.recovered ?? (!labels?.sessionStates && v.session?.action && v.session.state === 'valid')).length,
+              interrupted: run.interrupted, attempted: summary.attempted, planned: summary.planned })
+          } catch {}
+        }
+        return send(200, ids.sort((a,b) => b.mtimeMs - a.mtimeMs))
+      }
+      const live = path.match(/^\/api\/live(?:\/([a-z0-9-]+)(\/media|\/export|\/assets\/([\w-]+\.\w+))?)?$/)
+      if (live) {
+        const [, id, media, name] = live
+        const saved = id && join(folder, id, 'activity.json')
+        let file = saved || join(folder, 'live.json')
+        if (media && media !== '/export') {
+          try { local(saved) } catch { file = join(folder, 'live.json') }
+        }
+        local(file)
+        const bytes = await readFile(file)
+        if (!media) return send(200, bytes)
+        const data = JSON.parse(bytes)
+        if (data.run.id !== id) return missing()
+        const dir = join(folder, id)
+        if (media === '/export') return await exportReplay(dir, data, res)
+        const assets = captureMedia(dir, data.visits, '/api/live/' + id + '/assets/')
+        if (name) return Object.hasOwn(assets, name) ? await sendAsset(dir, name, req, res) : missing()
+        return send(200, assets)
+      }
       if (Object.hasOwn(pages, path)) {
         const file = pages[path]
         const policy = file === 'web/report.html' ? studioPolicy + '; media-src data:' : studioPolicy
@@ -215,6 +259,7 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
       }
       return missing()
     } catch (error) {
+      if (res.headersSent || res.destroyed) return res.destroy()
       if (error.code === 'ENOENT') return missing()
       if (error instanceof SyntaxError) return send(400, { error: 'Check the JSON syntax.' })
       if (error.code) return send(500, { error: 'Unable to read or write the local report.' })

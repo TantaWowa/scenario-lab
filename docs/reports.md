@@ -38,16 +38,16 @@ From Node, import `peopleReplay` from `@tantawowa/scenario-lab/people`. Call `pe
 
 ## Read the default report
 
-- `summary` counts planned and completed visits separately from passed, failed and missing results. A completed visit can fail a check. Late counts refer to visits with delayed observations. Retries and duplicates have separate counters.
+- `summary` counts planned and completed visits. New journeys use `recorded`, `failed` and `missing` for recorded steps, errors and missing attempts. Older receipts can also contain `passed` results. Late counts refer to visits with delayed observations. Retries and duplicates have separate counters.
 - `tables.visits.rows` is ordered by scheduled time. Each visit has a stable `visitId`, actor, action, device, timestamp, and session and item where known. `source` distinguishes planned, server, device and fixture activity. A client visit can also contain server readings. Inspect individual sources in `readings`.
-- Follow `planEvidence`, attempt `history` and `checks[].evidence` to relative JSON Pointers in the original files. A check includes its expected and actual values when available. A missing reading cannot satisfy a negative expectation. A stale sample cannot stand in for the current visit.
+- Follow `planEvidence`, attempt `history` and observation `evidence` to relative JSON Pointers in the original files. Older receipts and explicit report comparisons can include `checks`. Report calculations never affect execution.
 - The first attempt determines the measured fields. A later successful attempt leaves earlier failures visible. Use positive, one-based `attempt` numbers on each step and corresponding reading for explicit retries. Repeating the same attempt or measurement increments the duplicate count. Conflicting duplicates fail the visit.
 - For delayed readings, compare `occurredAt`, `receivedAt` and the actual sample time `at`. When possible, `originVisitId` points back to the last visit for that actor, item and device at or before occurrence. The enclosing visit still identifies delivery.
 - `tables.evidence` indexes reviewed screenshots and clips by visit. A step can supply `evidence` entries with `file`, `redacted: true` and an optional `start` and `end` in seconds. Use relative PNG, JPEG, WebP, MP4 or WebM filenames. The report only reads JSON and preserves the reviewed interval. The consumer must verify that any file it serves stays inside the approved media directory.
 
 ## Build metrics in JSON
 
-Start with [the festival definition](../examples/report.json). Each table has a `fields` dictionary of available names, types and units. The default table is `visits`. Observation names become fields such as `observed.position` and `expected.position`. Negative expectations stay in the checks. Declare a numeric `unit` on a project's observation rule to require it on every reading. Otherwise the report checks that the recorded units agree.
+Start with [the festival definition](../examples/report.json). Each table has a `fields` dictionary of available names, types and units. The default table is `visits`. Observation names become fields such as `observed.position` during a run. Older plans may also expose `expected.position`. Declare a numeric `unit` on a project's observation rule to require it on every reading. Otherwise the report checks that the recorded units agree.
 
 Each view needs a unique `id` and a `kind`. It can also name a `table`, `title`, `filters` and `groupBy` fields.
 

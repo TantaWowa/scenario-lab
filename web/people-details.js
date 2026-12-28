@@ -1,8 +1,79 @@
+const lostSession=v=>v.session?.lost===true
+const signBackIn=v=>!!v.session?.action
+const actionLabel=L.sessionActions ? (Object.values(L.sessionActions).length===1?Object.values(L.sessionActions)[0]:'Session action') : 'Sign back in'
+const sessionEvent=L.sessionEvent||(L.sessionStates?'Session action':'Sign-in')
+const recoveryLabel=L.sessionRecovered||(L.sessionStates?'Session restored':'Signed back in')
+const signIn=v=>v.attempted&&(signBackIn(v)||v.types?.includes('signIn'))
+const recovered=v=>v.session?.recovered??(!L.sessionStates&&signBackIn(v)&&v.session?.state==='valid')
+const refreshMissing=v=>v.types?.includes('refresh')&&v.auth?.some(a=>a.session===false&&/refresh/i.test(a.operation))
+const sessionLabels=L.sessionStates??{valid:'Valid session',invalid:'Invalid session',signedOut:'Signed out',guest:'Guest',unknown:'Session unknown',account:'Signed in',rejected:'Refresh returned no session'}
+function sessionState(v){
+ if(v.session?.state)return v.session.state
+ if(refreshMissing(v))return 'rejected'
+ if(!v.types||v.types.some(k=>k==='signOut'||k==='signOutEverywhere'))return 'unknown'
+ const viewer=v.viewer??v.observations?.session?.viewer
+ if(viewer==='USER'||viewer==='account')return 'account'
+ if(viewer==='GUEST'||viewer==='guest')return 'guest'
+ return viewer==='none'?'signedOut':'unknown'
+}
+function sessionBadge(v){
+ if(!v.attempted)return ''
+ const state=sessionState(v)
+ if(state==='unknown'&&!v.session?.state)return ''
+ const label=recovered(v)?recoveryLabel:v.session?.accessRejected&&!lostSession(v)?'Access rejected':sessionLabels[state]||state
+ return `<span class="session ${lostSession(v)?'lost':x(state)}">${lostSession(v)?'Session lost → ':''}${x(label)}</span>`
+}
+const isPreview=data.run.id==='preview'
+const hasFacts=v=>!!v.session?.state||!!v.manual?.startedAt||Object.values(v.observations??{}).some(value=>value!=null)
+const mediaRequests=v=>(v.captures??[]).filter(c=>c.format!=='observation')
+const noScreen=v=>v.source==='server'&&mediaRequests(v).length>0
+function missingMedia(v){
+ if(noScreen(v))return false
+ if(v.captureError)return true
+ if(!v.attempted)return false
+ const requested=mediaRequests(v)
+ if(!requested.length)return false
+ const images=requested.filter(c=>c.format==='screenshot').length
+ return files(v,'image/').length<images||files(v,'video/').length<requested.length-images
+}
+const evidenceOptions=isPreview?[
+ ['plannedFacts','Observations requested',v=>v.captures?.some(c=>c.format==='observation')],
+ ['appMedia','App media requested',v=>v.source==='device'&&mediaRequests(v).length],
+ ['noScreen','API · no screen',noScreen]
+]:[
+ ['any','Any evidence',v=>hasFacts(v)||attached(v)],['facts','Observations',hasFacts],
+ ['image/','Screenshots',v=>files(v,'image/').length],['video/','Video',v=>files(v,'video/').length],
+ ['requested','Media requested',v=>mediaRequests(v).length],['missing','Missing app media',missingMedia],['noScreen','API · no screen',noScreen],['error','Errors',failed]
+]
+function capturePlan(){
+ const requests=visits.filter(v=>v.source==='device').flatMap(mediaRequests)
+ const count=type=>fmt(requests.filter(c=>c.format===type).length)
+ return `<h3>Capture plan</h3>${quoteRow('App screenshots',count('screenshot'))}${quoteRow('App clips',count('video'))}
+  ${quoteRow('Device recordings',count('recording'))}
+  <div>${evidenceOptions.map(([key,label,match])=>filterButton('capture',key,label+' · '+fmt(visits.filter(match).length))).join('')}</div>
+  <p>Select a category to show those visits. API visits have no screen. Edit capture moments in Personas or Routines.</p>`
+}
+const sessionOptions=[
+ ['lost','Session lost',lostSession],['login',sessionEvent+' attempts',signIn],
+ ['relogin',actionLabel,signBackIn],
+ ['recovery','Session loss or response',v=>lostSession(v)||signBackIn(v)],
+ ...[...new Set(timeline.map(v=>v.session?.atOpen).filter(Boolean))].map(state=>
+  ['entry-'+state,(sessionLabels[state]||state)+' on entry',v=>v.session?.atOpen===state]),
+ ['rejected','Refresh without session',refreshMissing],
+ ['access','Access rejected',v=>v.session?.accessRejected],
+ ...Object.entries(sessionLabels).filter(([k])=>k!=='rejected').map(([key,label])=>[key,label,v=>v.attempted&&sessionState(v)===key])
+]
 const quoteRow=(label,value,cls='')=>`<div class="dataRow ${cls}"><span>${x(label)}</span><strong>${x(value)}</strong></div>`
 const numeric=t=>Number.isFinite(t)?shortTime(t):'—'
 function narrative(v){
  const p=crew.get(v.actor)
  const name=x(firstName(p))
+ if(v.types){
+  if(v.error)return x(v.error)
+  if(!v.attempted&&(data.run.stopped||data.run.interrupted))return 'No attempt was recorded before the run ended.'
+  if(!v.attempted)return `${name} is scheduled to ${x(phrase(v).toLowerCase())} on ${x(device(v).label)}.`
+  return `${name} · ${x(phrase(v))} · ${x(device(v).label)}`
+ }
  if(missedStart(v))return `${name} expected ${numeric(v.from)}. The first start was ${numeric(v.first)}. ${v.retries?'A retry opened at '+numeric(v.playing)+'. The first result still counts as a missed start.':''}`
  if(failed(v))return `The recorded “${x(v.action)}” action failed for ${name}. Check the plan and observations for details.`
  if(!v.attempted)return `This action was planned for ${name}. No attempt was recorded.`
@@ -23,13 +94,38 @@ function details(v){
  const rows=[]
  const add=(key,value,cls)=>rows.push(quoteRow(key,value,cls))
  const stamp=(key,val,cls)=>{if(Number.isFinite(val))add(key,shortTime(val),cls)}
+ if(v.types&&v.attempted&&v.elapsed)add('Visit duration',Math.round(v.elapsed)+' ms')
+ if(v.attemptedAt)add('Wall time',v.attemptedAt)
+ if(v.mode)add('Device entry',v.mode)
+ for(const [label,fact] of Object.entries(v.observations??{})){
+  if(fact&&typeof fact==='object'){
+   for(const [key,value] of Object.entries(fact))if(label!=='session'||key!=='presentedRef')add(label+' · '+key,String(value??'Unavailable'))
+  }else add(label,fact??'Unavailable')
+ }
+ if(v.clientDevice)add('Declared client',v.clientDevice)
+ for(const item of v.auth??[]){
+  add(item.operation,[item.status,item.rejected?'Rejected':item.session===true?'Session returned':item.session===false&&/refresh/i.test(item.operation)?'No session returned':'',item.account,item.viewer].filter(Boolean).join(' · '),item.rejected?'danger':'')
+  if(item.reason)add('Response reason',item.reason,'danger')
+  if(item.at)add('Response · wall time',item.at)
+  if(item.sentAt)add('Runner clock · request',item.sentAt)
+  if(item.observedAt&&item.observedAt!==item.sentAt)add('Runner clock · response',item.observedAt)
+  if(item.expiresAt)add('Access expires',item.expiresAt)
+  if(Number.isFinite(item.expiresIn))add('Lifetime returned',fmt(item.expiresIn)+' s')
+  if(item.presentedRef)add(/refresh/i.test(item.operation)?'Refresh presented':'Access presented',item.presentedRef)
+  if(item.accessRef)add('Access reference',item.accessRef)
+  if(item.refreshRef)add('Refresh reference',item.refreshRef)
+ }
+ for(const c of mediaRequests(v))add('Requested '+c.format,[c.moment,v.source==='server'?'No screen on API':''].filter(Boolean).join(' · '))
+ if(mediaRequests(v).length&&v.attempted)add('Media recorded',files(v).length+' of '+mediaRequests(v).length+' requested')
+ if(v.operations)for(const [name,count] of Object.entries(v.operations))add(name,count)
+ if(missingMedia(v))add('Capture',v.captureNote||'Unavailable')
  const play=v.action==='play',live=v.format==='live'
  if(play){
   if(!live)stamp('Server before',v.before)
   if(!live)stamp('Planned start',v.from)
   if(!live)stamp('Planned stop',v.target)
   stamp('Resume before seeking',v.resumed)
-  if(Number.isFinite(v.first))add(live?'First live reading':Number.isFinite(v.resumed)?'First reading after seek':'First app reading',shortTime(v.first)+' · '+v.first.toFixed(2)+' s',missedStart(v)?'danger':'')
+  if(Number.isFinite(v.first))add(v.types?'First player reading':live?'First live reading':Number.isFinite(v.resumed)?'First reading after seek':'First app reading',shortTime(v.first)+' · '+v.first.toFixed(2)+' s',missedStart(v)?'danger':'')
   if(v.retries)stamp('Retry',v.playing)
   stamp(live?'Last live reading':'Last app reading',v.screenStop)
   if(!live)stamp('Server after',v.after)
@@ -45,15 +141,23 @@ function details(v){
   if(r?.read)add('Read back','Yes')
   if(r?.matched!==undefined)add('Response',r.matched?'Matched':'Unexpected')
  }
- for(const test of v.checks.filter(check=>check.passed===false)){
+ for(const test of (v.checks??[]).filter(check=>check.passed===false)){
   add(test.name,test.missing?'Missing observation':'Failed','danger')
  }
  if(v.expired||v.serviceExpired)add('Session expired','Yes')
- if(v.renewed||v.serviceRenewed)add('Session refreshed','Yes')
+ if(v.types?.includes('refresh')||v.renewed||v.serviceRenewed)add(v.types?'Session refresh request':'Session refreshed','Yes')
+ if(v.prompt)add('Planned prompt',v.prompt.response+' · '+shortTime(v.prompt.position))
+ if(v.marker?.response)add('Prompt action',v.marker.response+' · '+shortTime(v.marker.position))
+ if(v.marker?.phone){
+  const phone=v.marker.phone
+  add('QR handoff',device(phone).label+' · '+phone.at)
+  if(phone.action)add('Phone action',phone.action)
+  if(phone.screen)add('Phone screen',phone.screen)
+ }
  if(v.runner)add('Runner',v.runner)
  if(Number.isFinite(v.skew))add('Clock difference',v.skew+' ms')
- add('Recorded result',v.status,failed(v)?'danger':'')
- return `<details class="fold"><summary>Plan and observations</summary>${rows.join('')}</details>`
+ if(!v.types)add('Recorded result',v.status,failed(v)?'danger':'')
+ return `<details class="fold" ${hasFacts(v)?'open':''}><summary>Plan and observations</summary>${rows.join('')}</details>`
 }
 function activity(v){
  const rows=playback[v.visitId]||[]
@@ -64,7 +168,7 @@ function activity(v){
   const name=String(r.kind||'Event').replace(/^PLAYBACK_/,'').replaceAll('_',' ').toLowerCase()
   const dateTime=s=>date(1+Math.round((midnight(s)-start)/dayMs))+' · '+utc(s).slice(11,19)
   const ref=r.visitId===v.visitId?r.originVisitId:r.visitId
-  const link=r.late&&ref!==v.visitId&&events.has(ref)?`<button data-visit="${x(ref)}">${r.visitId===v.visitId?'From':'Arrived at'} #${x(ref)} ${icon('arrow')}</button>`:''
+  const link=r.late&&ref!==v.visitId&&events.has(ref)&&visits.includes(events.get(ref))?`<button data-visit="${x(ref)}">${r.visitId===v.visitId?'From':'Arrived at'} #${x(ref)} ${icon('arrow')}</button>`:''
   return `<div class="trace"><div><strong>${x(name)} ${Number.isFinite(r.seconds)?shortTime(r.seconds):''}</strong><small>${dateTime(r.at)}${r.late&&r.receivedAt?'<br>Received '+dateTime(r.receivedAt):''}</small></div>${link}</div>`
  }).join('')
  return `<details class="fold" ${linked.some(r=>r.late)?'open':''}><summary>Player events · ${linked.length}</summary>${lines}</details>`
@@ -78,8 +182,38 @@ function relations(v){
   <span class="device ${mark(r)}">${icon(mark(r))}</span><span>${date(r.day)} · ${x(who(r.actor))}<small>${x(phrase(r))} · ${x(src(r))}</small></span>
   <b>${r.action==='play'&&r.format!=='live'?shortTime(r.screenStop??r.after):''} ${icon(r===v?'circle':'forward')}</b></button>`).join('')}</div>`
 }
+function sessionReadout(v){
+ if(!v.attempted||!v.types&&!v.session?.state)return ''
+ const state=sessionState(v)
+ const opening=v.session?.atOpen
+ const reason=v.session?.reason
+ const latest=sessionLabels[state]||state
+ const action=v.session?.attempt?.action||v.session?.action||(signIn(v)?'signIn':null)
+ const sequence=opening===state&&!action?[latest+' on entry and at last observation']:
+  [opening&&'On entry · '+(sessionLabels[opening]||opening),action&&((signBackIn(v)&&L.sessionActions?.[action])||L.actions[action]||action),latest].filter(Boolean)
+ const caption=[lostSession(v)&&'Session lost',v.session?.accessRejected&&'Access rejected',signBackIn(v)&&(recovered(v)?recoveryLabel:actionLabel+' attempted'),
+  state==='rejected'&&latest].filter(Boolean).join(' · ')||'Session'
+ const reference=v.observations?.session?.presentedRef
+ const warn=lostSession(v)||v.session?.accessRejected||['invalid','signedOut','rejected'].includes(state)
+ return `<section class="sessionCard ${warn?'alert':''}"><strong>${handoffLabel(v)?handoffLabel(v)+' · ':''}${x(caption)}</strong>
+  ${caption!==latest?`<div>${x(sequence.join(' → '))}</div>`:''}
+  ${v.session?.previous?quoteRow('Prior state on arrival',sessionLabels[v.session.previous]||v.session.previous):''}
+  ${v.session?.attempt?.at?quoteRow('Attempt (UTC)',v.session.attempt.at):''}
+  ${reason?`<small>${x(reason)}</small>`:''}
+  ${reference?`<small>First access presented · ${x(reference)}</small>`:''}</section>`
+}
+function manualReadout(v){
+ const manual=v.manual
+ if(!manual)return ''
+ const facts=[['Schedule',manual.at],['Initial control',manual.operator==='agent'?'Agent':'Human'],['Started (UTC)',manual.startedAt],
+  ...(manual.transfers??[]).map(t=>[t.operator==='human'?'Handed to human':'Handed to agent',t.at]),
+  ['Ended (UTC)',manual.endedAt],['Last device clock',manual.deviceAt],['Last reported screen',manual.screen],
+  ['Last reported state',sessionLabels[manual.state]||manual.state],['Outcome',manual.outcome]]
+ return `<section class="sessionCard"><strong>Breakpoint · ${manual.phase==='before'?'before action':'after visit'}</strong>${facts.filter(([,value])=>value!=null).map(([name,value])=>quoteRow(name,value)).join('')}</section>`
+}
 function showVisit(v,asset='clip',back){
  if(!v)return
+ sheet.dataset.visit=v.visitId
  returnTo=back
  const owner=crew.get(v.actor)
  const index=inStory(v)
@@ -88,9 +222,12 @@ function showVisit(v,asset='clip',back){
   if(panel!=='day')panel='person'
   selected=v;day=v.day;current=owner;render()
  }
- const coverage=`${x(src(v))} · ${x(device(v).label)}${v.source==='server'&&v.role!=='editor'?' profile':''}`
+ const coverage=`${x(src(v))} · ${x(v.clientDevice||device(v).label)}${v.source==='server'&&v.role!=='editor'?' profile':''}`
  const position=v.format==='live'?'Live programme':v.action==='play'?v.format==='episode'?'Episode':'Programme':title(v)===phrase(v)?'Activity':phrase(v)
  present('visit',breadcrumb('Action #'+v.visitId,slugOf(v))+`<div class="inspect">
+  ${typeof takeoverButton==='function'?takeoverButton(v):''}
+  ${manualReadout(v)}
+  ${sessionReadout(v)}
   ${mediaFrame(v,asset)}
   <div class="record">
     <button class="byline" data-focus="${x(owner.id)}">${nod(owner)}<span>${x(owner.name)}<small>${date(day)} · ${clock(v)} UTC · Day ${day}</small></span>${icon('forward')}</button>
@@ -113,20 +250,6 @@ function daySpotlight(rows){
  return `<button class="spot" data-visit="${x(feature.visitId)}" style="--tint:${p.color}"><span class="mini">${x(label)} · ${clock(feature)}</span>
  <span>${nod(p)}<span><strong>${x(p.name)}</strong>${x(phrase(feature))}${title(feature)!==phrase(feature)?' · '+x(title(feature)):''}</span>${icon('forward')}</span></button>`
 }
-function showCast(lookup=''){
- returnTo=undefined
- const list=people.map(p=>`<button class="member" data-focus="${x(p.id)}">${nod(p)}<span><strong>${x(p.name)}</strong><small>${x(p.persona)} · ${x(sourceLabel(p))}</small></span><span class="spacer"></span>${devices(p).map(d=>icon(d.icon)).join('')}</button>`).join('')
- present('cast',breadcrumb('Meet the people')+`<label class="search">${icon('search')}<input placeholder="Name, habit, device or interest" type="search" id="find" value="${x(lookup)}"></label><div class="directory">${list}</div><p class="rest" id="empty" hidden>No matching people.</p>`,'Meet the people')
- el('find').oninput=e=>{
-  const term=e.target.value.toLowerCase().trim()
-  for(const b of sheet.querySelectorAll('.member')){
-    const p=crew.get(b.dataset.focus)
-    b.hidden=![p.name,p.persona,p.goal,...peopleLabel(p),...devices(p).map(d=>d.label)].join(' ').toLowerCase().includes(term)
-  }
-  el('empty').hidden=!!sheet.querySelector('.member:not([hidden])')
- }
- if(!mediaWidth.matches)el('find').focus()
-}
 function bio(p){
  returnTo=undefined
  const total=Object.keys(p.days).length
@@ -136,7 +259,7 @@ function bio(p){
  const favourite=byTitle.slice(0,3).map(([name,rows])=>`<button class="rank" data-visit="${x(rows[0].visitId)}">${x(name)}<b>${fmt(rows.length)} ${icon('forward')}</b></button>`).join('')
  present('bio',breadcrumb('About '+p.name)+`<div class="bio">${profile(p)}
  <div class="traits">${peopleLabel(p).map(t=>`<span>${x(t)}</span>`).join('')}</div>
- ${quoteRow('Active days',total+' of '+days)}${counts}
+ ${quoteRow('Active days',total+' of '+(lastDay-firstDay+1))}${counts}
  ${quoteRow('In the app',fmt(p.visits.filter(v=>v.source==='device').length))}
  ${quoteRow('Server only',fmt(p.visits.filter(v=>v.source==='server').length))}
  ${byTitle.length?`<h3>Most visited</h3>${favourite}`:''}
@@ -169,17 +292,42 @@ function numbers(){
  returnTo=undefined
  const total=visits.length,missed=visits.filter(missedStart),otherFailures=visits.filter(v=>failed(v)&&!missedStart(v)),server=visits.filter(v=>v.source==='server')
  const app=visits.filter(v=>v.source==='device'),editor=server.filter(v=>v.role==='editor').length
- const log=data.log||[]
+ const log=filtered?visits.flatMap(v=>playback[v.visitId]||[]):data.log||[]
  const remaining=visits.filter(v=>!['server','device'].includes(v.source))
- const stat=(value,label)=>`<div><strong>${fmt(value)}</strong><small>${x(label)}</small></div>`
+ const stat=(value,label)=>`<div${value&&label==='Errors'?' class="warn"':''}><strong>${fmt(value)}</strong><small>${x(label)}</small></div>`
  const breakdown=Object.values(groupBy(app,v=>v.device)).map(rows=>quoteRow(device(rows[0]).label,fmt(rows.length))).join('')
  const count=f=>fmt(visits.filter(f).length)
- const span=Number.isFinite(data.run.elapsed)?shortTime(data.run.elapsed/1000):null
+ const span=!filtered&&Number.isFinite(data.run.elapsed)?shortTime(data.run.elapsed/1000):null
+ if(data.run.id){
+  const attempts=visits.filter(v=>v.attempted)
+  const traffic=Object.values(groupBy(isPreview?visits:attempts,v=>v.source+'/'+v.device))
+  const video=new Set(mediaVisits.flatMap(v=>files(v,'video/').map(a=>a.file)))
+  present('numbers',breadcrumb(filtered?'Selection details':'Run details')+`<div class="run">
+   <h2>${date(firstDay)} – ${date(lastDay,{month:'short',day:'numeric',year:'numeric'})}</h2>
+   <p>${x(L.label)} · ${x(L.caption)} · Seed ${x(data.run.seed)}</p>
+   ${data.run.checksum?quoteRow('Plan',data.run.checksum.slice(0,12)):''}
+   <div class="breakdown">${stat(people.length,'People')}${stat(total,'Planned visits')}${isPreview?'':stat(attempts.length,'Attempts')+stat(visits.filter(failed).length,'Errors')}</div>
+   ${isPreview?`<div class="evidenceStats">${capturePlan()}</div>`:`
+   ${span?quoteRow('Elapsed',elapsedLabel(data.run.elapsed)):''}${quoteRow('Player events',fmt(log.length))}
+   ${quoteRow('Visits with observations',count(hasFacts))}
+   ${quoteRow('Screenshots',mediaVisits.flatMap(v=>files(v,'image/')).length)}${quoteRow('Video files',video.size)}
+   ${quoteRow('Missing app media',count(missingMedia))}${quoteRow('Media requested on API · no screen',count(noScreen))}
+   <h3>Session activity</h3>
+   ${sessionOptions.map(([,label,test])=>{const n=visits.filter(test).length;return n?quoteRow(label,fmt(n)):''}).join('')}
+   `}
+   <h3>${isPreview?'Planned visits':'Attempts'} by route</h3>
+   ${traffic.map(rows=>quoteRow((rows[0].source==='server'?'API · ':'App · ')+device(rows[0]).label,fmt(rows.length))).join('')}
+   ${people.map(p=>quoteRow(p.name+' · '+p.persona,isPreview?fmt(p.visits.length):p.visits.filter(v=>v.attempted).length+' / '+p.visits.length)).join('')}
+   ${otherFailures.slice(0,10).map(v=>rowButton(v,true,true)).join('')}
+   ${otherFailures.length>10?'<p>Choose Errors in the evidence filter to browse all recorded errors.</p>':''}
+   <p class="fine">${x(L.coverage)}</p></div>`,'Run details')
+  return
+ }
  const notes=span?`${span} elapsed · ${data.run.workers||1} runners`:''
  present('numbers',breadcrumb('About this run')+`<div class="run">
-  <h2>${date(1)} – ${date(days,{month:'short',day:'numeric',year:'numeric'})}</h2>
+  <h2>${date(firstDay)} – ${date(lastDay,{month:'short',day:'numeric',year:'numeric'})}</h2>
   <p>${x(L.context)}</p>
-  <div class="breakdown">${stat(summary.planned,'Planned')}${stat(summary.completed,'Completed')}${stat(summary.passed,'Passed')}${stat(summary.failed,'Failed')}</div>
+  <div class="breakdown">${stat(total,'Planned')}${stat(visits.filter(v=>v.attempted).length,'Attempts')}${stat(visits.filter(v=>v.completed).length,'Recorded')}${stat(visits.filter(failed).length,'Errors')}</div>
   ${notes?`<div class="source">${x(notes)}</div>`:''}
   <h3>Where actions ran</h3><div class="meter" ${!app.length&&!server.length?'hidden':''}><i style="width:${100*app.length/Math.max(1,app.length+server.length)}%"></i></div>
   <div class="split"><b>${fmt(app.length)} in apps</b><b>${fmt(server.length)} server only</b></div>

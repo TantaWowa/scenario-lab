@@ -63,20 +63,19 @@ test('project changes round-trip and produce the exact CLI preview, plan and lin
   assert.equal(result.status, 201)
   const { id, run } = await result.json()
   assert.equal(run.fixture, true)
-  assert.ok(run.passed && run.coverage.observed === run.coverage.planned)
+  assert.ok(run.coverage.observed === run.coverage.planned)
   assert.deepEqual(await readFile(join(folder, id, 'plan.json')), cli)
   assert.deepEqual(await (await get('/reports/' + id + '/run.json')).json(), run)
   assert.equal((await get('/report')).status, 200)
   assert.deepEqual((await (await get('/api/report')).json()).datasets, [id])
-  const position = run.checks.find(c => c.name === 'position')
-  assert.equal(position.actual, 300)
+  const position = run.observations.find(c => c.name === 'position')
+  assert.equal(position.value, 300)
   assert.match(position.evidence, /^run.json#\/steps\/\d+\/facts\/position$/)
   draft.options = { scenario: 'premiere' }
-  draft.definitions.scenarios.premiere.events[1].expect.position = 900
+  draft.definitions.scenarios.premiere.events[1].expect = { position: 900 }
   draft.revision = (await (await send('save', draft)).json()).revision
   const failed = await (await send('run', draft)).json()
-  assert.equal(failed.run.passed, false)
-  assert.equal(failed.run.checks.find(c => c.name === 'position').actual, 300)
+  assert.equal(failed.run.observations.find(c => c.name === 'position').value, 300)
 })
 
 test('validation, stale snapshots and two racing saves preserve external edits', async t => {
@@ -162,5 +161,5 @@ test('custom projects can preview without a driver and run serially with a trust
   } finally {
     release.resolve()
   }
-  assert.ok((await (await run).json()).run.passed)
+  assert.ok((await (await run).json()).run.coverage.attempted)
 })

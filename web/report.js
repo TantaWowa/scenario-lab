@@ -25,7 +25,7 @@ function showReport(data, section = 0) {
   const dates = [...new Set([rows[0], rows.at(-1)].map(r => shortDate(r.at)))].join(' – ')
   $('context').textContent = joinText(project, dates)
   if (!editor) $('dataset').textContent = data.name
-  const metrics = ['planned', 'completed', 'passed', 'failed', 'missing']
+  const metrics = ['planned', 'completed', 'recorded' in summary ? 'recorded' : 'passed', 'failed', 'missing']
   $('totals').innerHTML = metrics.map(key =>
     `<button data-key="${key}"><span>${key}</span><strong>${number(summary[key])}</strong></button>`).join('')
   const counts = Object.entries(Object.groupBy(rows, row => row.source))

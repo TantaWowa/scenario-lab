@@ -139,11 +139,6 @@ export default {
       { day: 4, player: 'v01', device: 'iPhone', action: 'resume', title: 'orbit', seconds: 90 },
       { day: 5, player: 'v01', device: 'Apple TV', action: 'resume', title: 'orbit', seconds: 450 }
     ],
-    goals: [
-      { title: 'Jo watches without a connection', player: 'v01', kind: 'offline' },
-      { title: 'Jo continues across devices', player: 'v01', kind: 'handoff', min: 2 },
-      { title: 'The festival opens', player: 'a01', kind: 'publish' }
-    ],
     checkpoints: [
       { title: 'Inspect the first resume', player: 'v01', kind: 'resume', format: 'video' },
       { title: 'Check the festival color', kind: 'theme', format: 'screenshot' }

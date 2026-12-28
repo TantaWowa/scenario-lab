@@ -197,7 +197,7 @@ function calendar() {
     <div class="timeline">${rows(visits, (e, i) => {
       const actor = plan.actors[e.actor]
       const person = actor.name ?? e.actor
-      const checks = [...keys(e.expect), ...e.captures, ...captureLabel(e)]
+      const checks = [...e.captures, ...captureLabel(e)]
       return item('visit', i, '<time>' + e.at.slice(11, 16) + '</time>',
         person + ' · ' + e.action, [e.device, routeLabel(e.mode), ...checks].join(' · '),
         '<span class="pill ' + (e.required ? 'fixed">Required' : 'routine">Routine') + '</span>')
@@ -263,14 +263,8 @@ function authoring() {
     <fieldset><div class="row"><h3>Required steps</h3>${button('+ Add step', 'step', events.length)}</div>
       <div class="items">${rows(events, (event, n) =>
         item('step', n, stamp('Day ' + event.day + ' · ' + event.time), [event.id, event.actor, event.action].join(' · '),
-          [event.device, ...keys(event.expect ?? {}), ...(event.captures ?? []), ...captureLabel(event)].join(' · '))) ||
+          [event.device, ...(event.captures ?? []), ...captureLabel(event)].join(' · '))) ||
           '<p>Add the first required step to preview this scenario.</p>'}</div></fieldset></section>`
-}
-
-function expected(value) {
-  if (typeof value !== 'object') return String(value)
-  if ('not' in value) return 'anything except ' + value.not
-  return value.equals + ' ± ' + value.tolerance
 }
 
 function receipts() {
@@ -280,32 +274,25 @@ function receipts() {
   }
   const { run, id, plan: executed } = receipt
   const folder = '/reports/' + id + '/'
-  const passed = run.checks.filter(check => check.passed).length
-  const checks = Object.groupBy(run.checks, check => check.visitId)
+  const steps = new Map(run.steps.map(step => [step.visitId, step]))
   const observations = Object.groupBy(run.observations, reading => reading.visitId)
   $('screen').innerHTML = `<section class="panel">
     <div class="row"><h2 id="result" tabindex="-1">${esc(executed.name)}</h2>
-      <span class="pill ${run.passed ? '' : 'bad'}">${run.passed ? 'Passed' : 'Failed'}</span></div>
-    <p>${run.fixture ? 'Test fixture' : 'Project driver'} · ${run.coverage.observed} of ${run.coverage.planned} visits observed · ${passed} of ${run.checks.length} checks passed</p>
+      <span class="pill">${run.coverage.attempted} of ${run.coverage.planned} attempted</span></div>
+    <p>${run.fixture ? 'Local fixture' : 'Project driver'} · ${run.coverage.observed} visits with readings</p>
     <div class="links"><a class="outline" href="${folder}plan.json" download>Plan</a>
       <a class="outline" href="${folder}run.json" download>Run receipts</a>
       <a class="primary" href="/report#${id}" target="_blank" rel="noopener">Build report</a></div>
     ${rows(executed.events, event => {
-      const list = checks[event.visitId]
-      const failed = list.some(check => !check.passed)
-      return `<details class="receipt" ${failed ? 'open' : ''}><summary>
-        <span class="pill ${failed ? 'bad' : ''}">${failed ? 'Failed' : 'Passed'}</span>
+      const step = steps.get(event.visitId)
+      const label = step?.error ?? (step?.attempted ? 'Attempted' : 'Skipped')
+      return `<details class="receipt" ${step?.error ? 'open' : ''}><summary>
+        <span class="pill ${step?.error ? 'bad' : ''}">${esc(label)}</span>
         ${esc([event.at.slice(0, 16).replace('T', ' '), event.actor, event.device, event.action].join(' · '))}</summary>
         ${rows(observations[event.visitId] ?? [], fact =>
           '<p>' + esc(fact.source + ' · ' + fact.name + ' = ' + fact.value + (fact.unit ? ' ' + fact.unit : '') + ' · ' + fact.at) + '</p>')}
-        ${rows(list, check => {
-          const comparison = check.kind === 'expectation' ?
-            ' · expected ' + expected(check.expected) + ' · observed ' + (check.actual ?? 'missing') : ''
-          const label = [check.passed ? 'Pass' : 'Fail', check.kind, check.name, check.detail].filter(Boolean).join(' · ')
-          return '<div class="check">' + esc(label + comparison) + (check.evidence ?
-            '<a class="link" target="_blank" rel="noopener" href="' + folder + esc(check.evidence) + '">' +
-            esc(check.evidence) + '</a>' : '') + '</div>'
-        })}</details>`
+        ${step?.location ? '<p>' + esc(step.location.status) + '</p>' : ''}
+        ${step ? '<a class="link" href="' + folder + 'run.json#/steps/' + (step.id - 1) + '">Run record</a>' : ''}</details>`
     })}</section>`
 }
 

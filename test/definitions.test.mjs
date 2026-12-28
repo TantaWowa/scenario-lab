@@ -17,7 +17,6 @@ test('the fictional cast, two routes and shared identity survive a JSON edit and
   const [first, next] = definitions.campaigns.festival.scenarios
   assert.equal(first.bind.guest, next.bind.reader)
   watch.params.seconds = 600
-  watch.expect.position.equals = 600
   assert.deepEqual(parseDefinitions(JSON.stringify(definitions), capabilities), definitions)
 })
 
@@ -63,10 +62,6 @@ test('typed parameters, observations and capture names cannot exceed the action 
   rejects(({ watch }) => (watch.params.seconds = 0), /params.seconds.*1/)
   rejects(({ watch }) => (watch.params.extra = 1), /params.extra/)
   rejects(({ commuter }) => (commuter.habits[0].params.topic = 'food'), /topic.*sky/)
-  rejects(({ watch }) => (watch.expect.enabled = false), /expect.enabled/)
-  rejects(({ watch }) => (watch.expect.position = { not: 'zero' }), /position.*number/)
-  rejects(({ watch }) => (watch.expect.position.tolerance = -1), /tolerance/)
-  rejects(({ open }) => (open.expect.published = { equals: true, tolerance: 0 }), /tolerance|number/)
   rejects(({ watch }) => (watch.captures = ['desk']), /captures.*player/)
   rejects(({ caps }) => (caps.actions.play.parameters.seconds.type = 'eval'), /seconds.type.*integer/)
   rejects(({ caps }) => (caps.actions.play.roles = ['other']), /play.roles.*viewer/)

@@ -1,7 +1,7 @@
 'use strict'
 const $ = (id) => document.getElementById(id)
 const {
-  ledger: { meta, players, events, checks, catalog, checkpoints: marks = [] },
+  ledger: { meta, players, events, catalog, checkpoints: marks = [] },
   frames,
   ui = { kind: 'media' }
 } = JSON.parse($('recording').textContent)
@@ -464,16 +464,6 @@ function showGallery(index) {
   )
   if (index != null) $('dialog').scrollTop = $('shot-' + index).offsetTop - 70
 }
-function showChecks() {
-  const list = checks.map(
-    (c) => `<div class="status ${c.passed ? '' : 'failed'}">
-    ${icon(c.passed ? 'check' : 'warn')}<div><strong>${esc(c.name)} · ${c.passed ? 'Passed' : 'Failed'}</strong><p>${esc(c.detail)}</p></div></div>`
-  )
-  showDialog(
-    'Simulation checks',
-    `<p>Full ${days}-day run · Seed ${esc(meta.seed)}. These checks cover the simulated ledger. They do not verify live services or physical devices.</p>${list.join('')}`
-  )
-}
 function init() {
   document.querySelectorAll('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)))
   document.title = (meta.title || 'Playback') + ' · Scenario Lab'
@@ -508,10 +498,6 @@ function init() {
   $('admin-title').textContent = `Admins · ${admins.length}`
   $('footnote').textContent =
     `Simulated · ${meta.model === 'intent' ? 'Local intent model' : 'Weighted rules'} · Seed ${meta.seed} · ${turnDays} day${turnDays === 1 ? '' : 's'} per turn · ${n(events.length)} total events · UTC`
-  const passed = checks.filter((c) => c.passed).length
-  $('checks').classList.toggle('failed', passed !== checks.length)
-  $('checks').innerHTML =
-    `${icon(passed === checks.length ? 'check' : 'warn')} ${passed}/${checks.length} checks`
   if (frames.length) {
     $('captures').setAttribute('aria-label', 'View ' + frames.length + ' app captures')
     $('captures').hidden = false
@@ -588,7 +574,6 @@ function init() {
     selectedDate = undefined
     log()
   }
-  $('checks').onclick = showChecks
   $('captures').onclick = () => showGallery()
   $('close-dialog').onclick = () => $('dialog').close()
   $('backdrop').onclick = $('close-profile').onclick = () => {

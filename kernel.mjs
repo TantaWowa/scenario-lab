@@ -86,8 +86,5 @@ export function overrides(input) {
     pending.delete(key)
     return override
   }
-  function verify() {
-    if (pending.size) throw new Error('Unused choice ' + pending.keys().next().value)
-  }
-  return { choose, verify }
+  return { choose }
 }

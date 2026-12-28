@@ -107,7 +107,7 @@ function setup(chosen) {
         ]
           .map(([n, v]) => `<button type="button" data-length="${n}" class="soft">${v}</button>`)
           .join('')}</div>
-      <fieldset class="span"><h3>Simulated session policy</h3><p>Each device has its own session. App checks use the service’s actual expiry times.</p>
+      <fieldset class="span"><h3>Simulated session policy</h3><p>Each device has its own session.</p>
         <div class="form compact">${num('Access lifetime · days', 'accessDays', plan.accessDays, 1, 36500)}${num('Session limit · days', 'sessionDays', plan.sessionDays, 1, 36500)}</div>
       </fieldset>
     </form>
@@ -125,7 +125,7 @@ function setup(chosen) {
     <fieldset><div class="row"><h3>Schedule</h3>${go('Edit calendar', 'schedule')}</div>
       <p>${plan.model === 'intent' ? 'User goals influence which actions the model selects.' : 'The model selects actions using routine weights.'} Required actions override routines.</p>
     </fieldset>
-    <fieldset><div class="row"><h3>Verification</h3>${go('Edit checks', 'goals')}</div>
+    <fieldset><div class="row"><h3>Captures</h3>${go('Edit captures', 'goals')}</div>
       <p id="captures-planned"></p>
       <p>Each simulation starts with the selected seed and produces a replay, a printable report and CSV files.</p>
     </fieldset>
@@ -156,17 +156,16 @@ function calendarCount() {
   const changes = plan.scope === 'all'
     ? plan.scenario.editorial.map(dayOf).filter((day) => day >= 1 && day <= plan.days).length
     : 0
-  const checks = plan.goals.filter(included).length
   const captures = plan.checkpoints.filter(included).length
   const date = (day) => new Date(dateAt(day)).toLocaleDateString('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'
   })
   $('scheduled').textContent = date(1) + (plan.days > 1 ? ' – ' + date(plan.days) : '')
   $('plan-stats').innerHTML =
-    tag('Required actions', required) + tag('Admin changes', changes) + tag('Expectations', checks)
+    tag('Required actions', required) + tag('Admin changes', changes)
   $('captures-planned').textContent =
     countLabel(captures, 'capture or note', 'captures or notes') +
-    ' planned. App screenshots and video require a test driver.'
+    ' planned. App screenshots and video require a connected driver.'
 }
 function latest(r) {
   const available = runs.filter((item) => item.project === r.project)
@@ -190,7 +189,7 @@ function badge(r) {
   const observed = state
     ? `<span class="pill ${r.observedState === 'review' ? 'bad' : ''}">${state}</span>`
     : ''
-  return `<span class="badges"><span class="pill ${r.checks === r.passed ? '' : 'bad'}">Model ${r.passed}/${r.checks}</span>${observed}</span>`
+  return `<span class="badges">${observed}</span>`
 }
 function people() {
   $('screen').innerHTML =
@@ -219,11 +218,11 @@ function showProfile() {
   $('profile').oninput = (e) => editProfile(e.target)
   $('remove-person').onclick = () => {
     if (
-      [plan.choices, plan.goals, plan.checkpoints, plan.scenario.editorial].some((list) =>
+      [plan.choices, plan.checkpoints, plan.scenario.editorial].some((list) =>
         list.some((c) => c.player === selected)
       )
     )
-      return message('Remove this user’s calendar entries and checks first.', true)
+      return message('Remove this user’s calendar entries first.', true)
     if (p.role === 'viewer' && userOptions('viewer').length === 1)
       return message('Keep at least one user.', true)
     if (!confirm('Remove ' + p.name + '?')) return
@@ -285,11 +284,6 @@ function schedule() {
 function goals() {
   $('screen').innerHTML = [
     [
-      'goals',
-      'Expectations',
-      'Compare event counts with a required range. A missed target is kept in the report.'
-    ],
-    [
       'checkpoints',
       'Captures & notes',
       'Select the first matching event. Screenshots and video require a connected app.'
@@ -301,7 +295,7 @@ function goals() {
         title,
         note
       ]) => `<section class="panel"><div class="row"><h2>${title}</h2>${action('+ Add', key)}</div><p>${note}</p>
-    <div class="items">${plan[key].map((g, i) => item(key, i, g.kind || pretty(g.day), g.title, [actor(g.player)?.name || 'Anyone', key === 'goals' ? 'Days ' + (g.from || 1) + '–' + (g.to || plan.days) + ' · ' + (g.min ?? 1) + (g.max != null ? '–' + g.max : ' or more') : pretty(g.day) + ' · ' + g.format].join(' · '))).join('') || '<p>No entries.</p>'}</div></section>`
+    <div class="items">${plan[key].map((g, i) => item(key, i, g.kind || pretty(g.day), g.title, [actor(g.player)?.name || 'Anyone', pretty(g.day) + ' · ' + g.format].join(' · '))).join('') || '<p>No entries.</p>'}</div></section>`
     )
     .join('')
 }
@@ -314,15 +308,16 @@ function driverButton(r) {
     ? job.day
       ? 'Day ' + job.day + ' of ' + job.days
       : 'Preparing sandbox…'
-    : 'Check on ' + adapter.name
-  return `<button class="outline" data-verify="${esc(r.id)}" ${running ? 'disabled' : ''}>${esc(label)}</button>`
+    : 'Run on ' + adapter.name
+  return `<button class="outline" data-replay="${esc(r.id)}" ${running ? 'disabled' : ''}>${esc(label)}</button>`
 }
 
 async function observe(next, announce = false) {
   clearTimeout(timer)
   adapter = next
+  $('live').hidden = !adapter
   const job = adapter?.job
-  if (job?.state === 'running') {
+  if (job?.state === 'running' || job?.state === 'stopping') {
     if (screen === 'runs') reports()
     timer = setTimeout(async () => {
       try {
@@ -333,17 +328,16 @@ async function observe(next, announce = false) {
     }, 1500)
     return
   }
-  if (job && announce) {
+  if (job && announce && !job.runs) {
     runs = await request('/api/runs')
     if (screen === 'runs') reports()
     if (screen === 'setup') setup()
     message(
       {
-        passed: 'Local app checks passed. Open Local app results for evidence.',
-        review: 'The app returned different results. Open Local app results to review.',
-        failed: 'Local check stopped. Check the local adapter, dates and fixtures before retrying.'
+        finished: 'Local replay finished.',
+        failed: 'The local replay could not finish.'
       }[job.state],
-      job.state !== 'passed'
+      job.state === 'failed'
     )
   }
 }
@@ -407,11 +401,7 @@ async function run(scope) {
         r.players +
         ' ' +
         (r.players === 1 ? 'user' : 'users') +
-        '. ' +
-        (r.checks === r.passed
-          ? 'All checks passed.'
-          : r.checks - r.passed + ' checks failed. Review the summary.'),
-      r.checks !== r.passed
+        '.'
     )
     window.scrollTo(0, 0)
   } finally {
@@ -436,11 +426,11 @@ document.addEventListener('click', async (e) => {
       remember()
       setup()
     }
-    if (button.dataset.verify) {
+    if (button.dataset.replay) {
       button.disabled = true
       try {
-        const next = await request('/api/verify', { id: button.dataset.verify })
-        message('Checking the saved plan on ' + next.name + '. You can keep using the editor.')
+        const next = await request('/api/replay', { id: button.dataset.replay })
+        message('Replaying the saved plan on ' + next.name + '. You can keep using the editor.')
         await observe(next, true)
       } finally {
         if (button.isConnected) button.disabled = false

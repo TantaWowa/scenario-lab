@@ -15,10 +15,14 @@ const root = await mkdtemp(join(await realpath(tmpdir()), 'report-edge-'))
 const example = async name => JSON.parse(await readFile('examples/' + name + '.json'))
 const definitions = await example('definitions')
 for (const id of ['opening-weekend', 'second-run']) {
-  if (id === 'opening-weekend') definitions.scenarios.premiere.events[1].expect.position.equals = 500
-  else definitions.scenarios.premiere.events[1].expect.position.equals = 300
   const plan = planJourney(definitions, await example('capabilities'), { campaign: 'festival' })
-  const run = await runJourney(plan, festivalDriver())
+  const driver = festivalDriver()
+  const perform = driver.perform
+  driver.perform = event => {
+    if (id === 'opening-weekend' && event.visitId === 'return/2/check') throw Error('Offline')
+    return perform(event)
+  }
+  const run = await runJourney(plan, driver)
   await saveJourney(root, id, plan, run)
 }
 const event = {
@@ -89,14 +93,14 @@ try {
   await page.evaluate(() => scrollTo(0, document.body.scrollHeight))
   await capture('small-scroll', 320, 730)
   await page.evaluate(() => scrollTo(0, 0))
-  await press('Edit view Playback checks')
+  await press('Edit view Furthest playback')
   assert.ok(await label('Name').evaluate(el => document.activeElement === el))
   await page.keyboard.press('Tab')
   assert.ok(await menu('Position').evaluate(el => document.activeElement === el))
   await capture('edit', 390, 844)
   await page.keyboard.press('Escape')
   await page.locator('button[data-key=failed]').press('Enter')
-  await page.getByText(/Expected.*500.*Observed 300/).waitFor()
+  await page.getByText(/Action failed/).waitFor()
   await capture('failure')
   await page.keyboard.press('Escape')
   await press('+ Add section')
@@ -165,7 +169,7 @@ try {
   await page.locator('#sections button').filter({ hasText: 'Playback' }).press('Enter')
   assert.equal(await page.locator('article').count(), 3)
   await page.locator('.single').first().press('Enter')
-  await page.getByText(/Expected.*300.*Observed 300/).waitFor()
+  await page.getByText(/position.*300 s.*fixture/).first().waitFor()
   assert.deepEqual(errors, [])
   console.log('Edge report passed · desktop and narrow, keyboard access, visual editing, validation, dataset switching, offline CLI parity')
 } finally {

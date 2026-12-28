@@ -22,10 +22,6 @@ test('one clock waits for concurrent visits, their cleanup and ordered receipts 
     advanceTo(time) {
       history.push(time)
     },
-    confirm(event, actor, id, { runnerId }) {
-      history.push('confirm ' + runnerId)
-      return event
-    },
     async perform(event, actor, id, { runnerId }) {
       history.push('start ' + runnerId)
       if (id === 1) await started.promise
@@ -42,7 +38,6 @@ test('one clock waits for concurrent visits, their cleanup and ordered receipts 
     timeoutMs: 1000,
     onStep: ({ id }) => history.push('saved ' + id)
   })
-  assert.equal(run.passed, true)
   assert.deepEqual(
     run.steps.map((s) => s.runnerId),
     [1, 2, 1]
@@ -87,8 +82,7 @@ test('actor handoffs, physical devices, shared state and undeclared visits form 
       },
       { runners }
     )
-    assert.equal(run.passed, true)
-    assert.deepEqual(together, runners ? [[6, 7]] : [])
+      assert.deepEqual(together, runners ? [[6, 7]] : [])
     assert.deepEqual(
       run.steps.map((s) => s.planIndex),
       events.map((_, i) => i)
@@ -110,7 +104,6 @@ test('reverse completion cannot reorder reactions or inflate seeded coverage', a
   }
   const route = visitRoutes({ mode: 'hybrid', seed: 77, sample: 0 })
   const run = await drive({ actors, events }, adapter, { runners: 2, route })
-  assert.equal(run.passed, true)
   assert.deepEqual(run.coverage, { planned: 2, attempted: 2, observed: 2 })
   assert.deepEqual(
     run.steps.slice(2).map((s) => [s.reply, s.parent, s.mode]),
@@ -121,8 +114,8 @@ test('reverse completion cannot reorder reactions or inflate seeded coverage', a
   )
 })
 
-test('failed and stalled visits keep their route, release every slot and stop before the next turn', async () => {
-  for (const problem of ['confirm', 'throw', 'stall', 'release']) {
+test('failed and stalled visits keep their route, release every slot and allow the next turn', async () => {
+  for (const problem of ['throw', 'stall', 'release']) {
     const events = [
       visit('jo', ['phone'], { milestone: true }),
       visit('sam'),
@@ -139,14 +132,9 @@ test('failed and stalled visits keep their route, release every slot and stop be
         advanceTo(time) {
           times.push(time)
         },
-        confirm(event, actor, id, { signal }) {
+        async perform(event, actor, id, { signal }) {
           active.add(id)
-          signal.addEventListener('abort', () => {
-            cancelled = true
-          })
-          return problem === 'confirm' && id === 1 ? late.promise : event
-        },
-        async perform(event, actor, id) {
+          signal.addEventListener('abort', () => { cancelled = true })
           attempts.push([id, event.mode])
           if (id === 1 && problem === 'throw') throw Error('private')
           if (id === 1 && problem === 'stall') return late.promise
@@ -156,27 +144,22 @@ test('failed and stalled visits keep their route, release every slot and stop be
           await delay(1)
           active.delete(id)
           if (id === 1 && problem === 'release') throw Error('private')
-        },
-        continueAfterFailure: () => true
+        }
       },
       { runners: 2, timeoutMs: 50, route: visitRoutes({ mode: 'hybrid', seed: 77, sample: 0 }) }
     )
     const saved = structuredClone(run)
-    late.resolve(problem === 'confirm' ? events[0] : receipt)
+    late.resolve(receipt)
     await delay(1)
     assert.deepEqual(run, saved)
-    assert.equal(run.passed, false)
     assert.equal(active.size, 0)
-    assert.deepEqual(times, [at])
-    assert.equal(run.steps.length, 2)
+    assert.deepEqual(times, [at, later])
+    assert.equal(run.steps.length, 3)
     assert.equal(run.steps[0].mode, 'client+server')
     assert.equal(run.steps[0].observed, problem === 'release')
     assert.equal(run.steps[1].observed, true)
-    assert.deepEqual(
-      attempts.filter(([id]) => id === 1),
-      problem === 'confirm' ? [] : [[1, 'client+server']]
-    )
-    assert.equal(cancelled, problem === 'stall' || problem === 'confirm')
+    assert.deepEqual(attempts.filter(([id]) => id === 1), [[1, 'client+server']])
+    assert.equal(cancelled, problem === 'stall')
     assert.equal(JSON.stringify(run).includes('private'), false)
     if (cancelled) assert.match(run.steps[0].error, /timed out/)
   }
@@ -195,7 +178,7 @@ test('invalid runner controls and resource keys fail before dispatch', async () 
     )
 })
 
-test('a failed clock still captures diagnostics without acquiring any device', async () => {
+test('a clock error is recorded without acquiring any device', async () => {
   const run = await drive(
     { actors, events: [visit('jo'), visit('sam')] },
     {
@@ -203,14 +186,12 @@ test('a failed clock still captures diagnostics without acquiring any device', a
         throw Error('private')
       },
       perform: assert.fail,
-      release: assert.fail,
-      failureEvidence: () => ({ image: 'clock.png' })
+      release: assert.fail
     },
     { runners: 2 }
   )
-  assert.equal(run.steps.length, 1)
+  assert.equal(run.steps.length, 2)
   assert.equal(run.steps[0].error, 'Clock failed')
-  assert.equal(run.steps[0].image, 'clock.png')
   assert.equal(run.steps[0].releaseFailed, undefined)
   assert.deepEqual(run.coverage, { planned: 2, attempted: 0, observed: 0 })
 })
@@ -224,11 +205,10 @@ test('a late device reply is stale after release and the next run can resume', a
   let pending
   const adapter = {
     advanceTo() {},
-    async confirm(event) {
+    async perform(event) {
       pending = await pool.changeUser({ ...event, mode: 'new' })
-      return pending
+      return new Promise(() => {})
     },
-    perform: () => new Promise(() => {}),
     release: () => pool.checkpoint()
   }
   const run = await drive({ actors, events }, adapter, { runners: 2, timeoutMs: 30 })
@@ -245,12 +225,11 @@ test('the standalone runner comparison measures local overlap and checks the sam
     spawnSync(process.execPath, ['lab.mjs', '--compare-runners', ...args], { encoding: 'utf8' })
   const result = cli('3')
   assert.equal(result.status, 0, result.stderr)
-  const { serial, parallel, matching, late } = JSON.parse(result.stdout)
+  const { serial, parallel, matching } = JSON.parse(result.stdout)
   assert.equal(matching, true)
   assert.equal(serial.overlapMs, 0)
   assert.ok(parallel.overlapMs > 0)
   assert.deepEqual(parallel.runnerIds.slice(0, 3), [1, 2, 3])
-  assert.equal(late.busy, false)
   assert.match(cli('1').stderr, /at least two/)
   assert.match(cli('2', '--plan', 'external.json').stderr, /standalone fictional sample/)
 })
@@ -261,15 +240,14 @@ test('a synchronous late acknowledgement cannot slip through before the timer ca
     { actors, events },
     {
       advanceTo() {},
-      confirm(event) {
+      perform(event) {
         Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15)
-        return event
-      },
-      perform: () => receipt
+        return receipt
+      }
     },
     { runners: 2, timeoutMs: 5 }
   )
-  assert.equal(run.steps.length, 1)
-  assert.equal(run.steps[0].attempted, false)
+  assert.equal(run.steps.length, 2)
+  assert.equal(run.steps[0].attempted, true)
   assert.equal(run.steps[0].error, 'Visit timed out')
 })

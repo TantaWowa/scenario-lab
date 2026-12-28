@@ -94,21 +94,9 @@ async function replay(browser, mode) {
     return response.json()
   }
   const deferred = new Map()
-  let page
   const adapter = {
     advanceTo: clock.advanceTo,
-    readTime: clock.now,
-    async confirm(event) {
-      if (event.mode === 'server-only') return api()
-      page = await pool.changeUser(event.actor, event.device, event.at)
-      page.setDefaultTimeout(4000)
-      if (page.url() === 'about:blank') await page.goto(origin)
-      return page.evaluate(() => ({
-        actor: document.querySelector('h1').textContent,
-        at: new Date().toISOString()
-      }))
-    },
-    async perform({ device, entry, offline, mode }) {
+    async perform({ actor, device, at, entry, offline, mode }) {
       const expired = expiries
       let before, after
       if (mode === 'server-only') {
@@ -118,6 +106,9 @@ async function replay(browser, mode) {
           deferred.delete(device)
         }
       } else {
+        const page = await pool.changeUser(actor, device, at)
+        page.setDefaultTimeout(4000)
+        if (page.url() === 'about:blank') await page.goto(origin)
         const state = () =>
           page.evaluate(() => ({
             cache: document.querySelector('output').textContent,
@@ -130,21 +121,14 @@ async function replay(browser, mode) {
         await page.locator('button:enabled').waitFor()
         after = await state()
       }
-      return { facts: { ...(await api()), before, after, expired: expiries > expired } }
-    },
-    failureEvidence(_event, _id, error) {
-      console.error(error.message)
+      return { facts: { at: clock.now(), entries: [...entries], before, after, expired: expiries > expired } }
     }
   }
   try {
     const route = visitRoutes({ mode, seed, sample: 0.25, client: 'Edge' })
-    const run = await drive({ actors: { jo: {} }, seed, events }, adapter, {
-      route,
-      requireConfirmation: true
-    })
-    assert.equal(run.passed, true)
+    const run = await drive({ actors: { jo: {} }, seed, events }, adapter, { route })
     assert.deepEqual(run.coverage, { planned: 7, attempted: 7, observed: 7 })
-    assert.ok(run.steps.every((s) => s.reason && s.facts.at === s.at && s.facts.actor === s.actor))
+    assert.ok(run.steps.every((s) => s.reason && s.facts.at === s.at && s.actor === actor && !s.error))
     if (mode === 'hybrid') {
       assert.deepEqual(
         run.steps.map((step) => step.mode),

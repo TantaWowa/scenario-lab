@@ -149,10 +149,10 @@
 <section id="readback" class="readback">
   <div>
     <p class="label">Server-only test</p>
-    <h2>Verify the stored position</h2>
-    <p>On January 4, Jo’s phone reconnects after two days offline. Expand <strong>Kept newer progress</strong> in the timeline to see the simulated decision. The site build separately submits four updates for one user and one film to an in-memory SQLite database. After each write, the test queries the row and checks both the playback position and the original viewing time.</p>
+    <h2>Follow the stored position</h2>
+    <p>On January 4, Jo’s phone reconnects after two days offline. Expand <strong>Kept newer progress</strong> in the timeline to see the simulated decision. The site build separately submits four updates for one user and one film to an in-memory SQLite database. The report shows each submission alongside the last position and viewing time returned by SQLite.</p>
     <p>The phone sends 1:40 after the web client has saved 5:00. SQLite rejects the older timestamp. The next two saves advance playback to 6:30 on the phone and 14:00 on TV.</p>
-    <p>This verifies the database rule. Testing a player or its offline queue requires a <a href="guide.html#project">client driver</a>.</p>
+    <p>Testing a player or its offline queue requires a <a href="guide.html#project">client driver</a>.</p>
     <a href="evidence.html">Inspect all four database results <span aria-hidden="true">→</span></a>
   </div>
   <div class="table">

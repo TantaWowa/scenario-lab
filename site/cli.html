@@ -55,7 +55,7 @@ node lab.mjs --plan plan.json --id edited</code></pre>
   --capabilities examples/capabilities.json \
   --campaign festival --user jo --route hybrid --print</code></pre>
     <dl>
-      <dt><code>--definitions FILE</code> · <code>--capabilities FILE</code></dt><dd>Supply both files. The <a href="guide.html#definitions">planner</a> validates participants, actions, parameters and checks against the declared capabilities. Use <code>--print</code> for a custom project. The standalone CLI executes only the bundled Lantern fixture. To test your system, <a href="guide.html#project">provide a driver</a>.</dd>
+      <dt><code>--definitions FILE</code> · <code>--capabilities FILE</code></dt><dd>Supply both files. The <a href="guide.html#definitions">planner</a> validates participants, actions, parameters and captures against the declared capabilities. Use <code>--print</code> for a custom project. The standalone CLI executes only the bundled Lantern fixture. To test your system, <a href="guide.html#project">provide a driver</a>.</dd>
       <dt><code>--scenario ID</code> or <code>--campaign ID</code></dt><dd>Choose exactly one. A standalone scenario runs through its last required day. A campaign schedules multiple scenarios on a common calendar.</dd>
       <dt><code>--route server-only|client+server|hybrid</code></dt><dd>Override the persona's default route. Explicit step routes and single-route actions take priority. Inspect <code>mode</code>, <code>platform</code> and <code>reason</code> in the preview for the selected path. <a href="guide.html#modes">Compare execution modes</a>.</dd>
       <dt><code>--runners N</code></dt><dd>Use a positive integer. The default is one runner. Additional runners allow independent visits at the same instant to overlap. A shared actor or client screen serializes those visits.</dd>
@@ -70,6 +70,7 @@ SCENARIO_LAB_PORT=0 node lab.mjs --studio --report reports/opening</code></pre>
       <li>Add <code>--definitions</code> and <code>--capabilities</code> to edit a journey. Use <a href="guide.html#studio">writable copies of the example files</a>. Add <code>--reports DIR</code> to change where new runs are saved.</li>
       <li>Add <code>--report</code> for each saved journey to inspect in the report builder. Keep these inputs separate from editor options.</li>
     </ul>
+    <p>With an app’s connected Studio running, use <code>--control describe</code> to list scenarios and <code>--control status</code> to inspect the active run. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/docs/studio.md#work-with-a-connected-app">connected Studio instructions</a> for preview, start, transfer, resume and stop commands.</p>
 
     <h2 id="reports">Report on a saved journey</h2>
     <pre><code>node lab.mjs --report reports/opening/run.json
@@ -87,27 +88,27 @@ node lab.mjs --report reports/opening \
     </dl>
 
     <h2 id="files">Output files</h2>
-    <p>Both workflows save <code>plan.json</code> and <code>run.json</code>. In a journey they hold the schedule and the recorded steps, readings and checks. Follow a check's <code>evidence</code> pointer to the original value. Use <code>--report</code> to render those records.</p>
+    <p>Both workflows save <code>plan.json</code> and <code>run.json</code>. In a journey they hold the schedule and the recorded steps, errors and available readings. Follow a reading’s <code>evidence</code> pointer to the original value. Use <code>--report</code> to render those records.</p>
     <p>In a simulation, <code>run.json</code> contains generated events. The simulation also writes the following files.</p>
     <dl>
-      <dt><code>replay.html</code> · <code>summary.html</code> · <code>summary.json</code></dt><dd>Interactive history, printable summary and machine-readable totals with check results.</dd>
+      <dt><code>replay.html</code> · <code>summary.html</code> · <code>summary.json</code></dt><dd>Interactive history, printable summary and machine-readable totals.</dd>
       <dt><code>daily.csv</code> · <code>events.csv</code> · <code>people.csv</code></dt><dd>Daily totals, individual events and per-user statistics.</dd>
       <dt><code>driver.json</code> · <code>checkpoints.json</code></dt><dd>Ordered script and planned captures. Filter the script to inputs before dispatch. A capture request alone provides no screenshot.</dd>
     </dl>
 
     <h2 id="exit">Exit codes and troubleshooting</h2>
-    <p><strong>Run commands</strong> exit with code 1 when checks fail. Preserve the run folder for diagnosis. <strong>Report commands</strong> exit with code 0 when generation succeeds, even for failed tests. In CI, keep the original run's exit status. Invalid arguments, files or definitions cause an error.</p>
+    <p>Run commands record action errors in the run folder and continue where possible. An absent observation does not set the command’s exit code. Invalid arguments, unreadable files and invalid definitions cause an error.</p>
     <ul>
       <li><strong>Run already exists.</strong> Change <code>--id</code> or omit it to generate a new name.</li>
       <li><strong>Preview differs from Studio.</strong> Save your edits. Compare the same participant, route, model, date range and seed. Some preview settings apply only to the current tab.</li>
-      <li><strong>Missing observation.</strong> Inspect prerequisite checks, identity confirmation, source, sample time and units. A missing value fails even a negative expectation.</li>
+      <li><strong>Missing observation.</strong> Inspect the visit’s route, source and recorded facts. A server-only visit has no device media.</li>
       <li><strong>Report cannot load a simulation.</strong> Open the generated <code>summary.html</code> or <code>replay.html</code> in that run's folder.</li>
     </ul>
 
     <h2 id="experiments">Standalone comparisons</h2>
     <p>Run each comparison on its own with the included examples.</p>
     <dl>
-      <dt><code>--compare-runners 3</code></dt><dd>Compare serial and parallel histories and test a late acknowledgement. Supply at least two runners.</dd>
+      <dt><code>--compare-runners 3</code></dt><dd>Compare serial and parallel histories. Supply at least two runners.</dd>
       <dt><code>--compare-decisions PORT</code></dt><dd>Compare weighted and intent scoring with a local model on ten fixed visits. This optional experiment requires a loopback llama.cpp server. See the <a href="https://github.com/TantaWowa/scenario-lab/blob/main/README.md">model setup and metrics</a>.</dd>
       <dt><code>--replay-decisions FILE</code></dt><dd>Read the comparison JSON and replay the choices and failures without contacting the model.</dd>
     </dl>

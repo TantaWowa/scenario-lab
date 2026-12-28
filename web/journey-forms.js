@@ -38,7 +38,7 @@ function editDialog(title, fields, apply, remove) {
     })
     return select(esc(label), name, row[key], options)
   }
-  function checks(label, row, key, options) {
+  function checks(label, row, key, options, labels = {}) {
     if (!options.length) return ''
     const items = options.map(value => {
       const name = bind((el) => {
@@ -48,7 +48,7 @@ function editDialog(title, fields, apply, remove) {
         row[key] = [...values]
       })
       return '<label><input type="checkbox" name="' + name + '"' +
-        (row[key]?.includes(value) ? ' checked' : '') + '>' + esc(value) + '</label>'
+        (row[key]?.includes(value) ? ' checked' : '') + '>' + esc(labels[value] ?? value) + '</label>'
     })
     return '<fieldset class="span choices"><legend>' + esc(label) + '</legend>' + items.join('') + '</fieldset>'
   }
@@ -101,6 +101,7 @@ function editPersona(mode) {
     ? { devices: [], habits: [], interests: [], route: 'hybrid' }
     : structuredClone(people[persona])
   const draft = { id: existing ? persona : '', topics: person.interests.join(', ') }
+  const rule = person.whenStateAction ?? { states: [] }
   const title = existing ? 'Edit ' + persona : mode === 'new' ? 'New persona' : 'Duplicate ' + persona
   const goals = [...new Set(Object.values(people).map(p => p.goal))]
   const inUse = Object.values(definitions.scenarios).some(s => Object.values(s.actors).some(a => a.persona === persona))
@@ -110,9 +111,14 @@ function editPersona(mode) {
     '<datalist id="goals">' + goals.map(g => '<option value="' + esc(g) + '"></option>').join('') + '</datalist>' +
     input('Interests, comma separated', draft, 'topics', 'text', '') +
     pick('Default route', person, 'route', routes) +
+    (capabilities.sessionActions && capabilities.sessionStates ? pick('Action on entry', rule, 'action',
+      [['', 'No action'], ...Object.entries(capabilities.sessionActions)], () => {}) +
+      (rule.action ? checks('When state is', rule, 'states', keys(capabilities.sessionStates), capabilities.sessionStates) : '') : '') +
     checks('Devices', person, 'devices', capabilities.devices), () => {
     if (!existing) checkId(draft.id, people)
     if (!person.devices.length) throw Error('Choose at least one device.')
+    if (rule.action) person.whenStateAction = rule
+    else delete person.whenStateAction
     if (draft.topics !== person.interests.join(', ')) person.interests = csvList(draft.topics ?? '')
     people[draft.id] = person
     persona = draft.id
@@ -211,19 +217,6 @@ function scalarField({ pick, input }, key, rule, target, required) {
   return input(key, target, key, rule.type === 'string' ? 'text' : 'number', attrs.join(' '))
 }
 
-function expectations(form, rules, draft) {
-  return Object.entries(rules ?? {}).map(([name, rule]) => {
-    const compare = [['', 'Do not check'], ['equal', 'Equals'], ['not', 'Does not equal']]
-    if (['integer', 'number'].includes(rule.type)) compare.push(['within', 'Within tolerance'])
-    const html = form.pick('Check ' + name, draft.operators, name, compare, () => {})
-    const mode = draft.operators[name]
-    if (!mode) return html
-    return html + scalarField(form, name, rule, draft.values, true) + (mode === 'within'
-      ? form.input('Tolerance for ' + name, draft.tolerance, name, 'number', 'required step="any" min="0"')
-      : '')
-  }).join('')
-}
-
 function captureFields(pick, row, action, draft) {
   const points = Object.entries(action.points ?? {}).filter(([, screen]) =>
     (capabilities.destinations[screen].devices ?? capabilities.devices).includes(row.device))
@@ -251,20 +244,12 @@ function editVisit({ scenarioId, personaId, index }) {
   const row = structuredClone(visits[index] ?? (required
     ? { day: 1, actor: keys(scenario.actors)[0], time: '12:00' }
     : { time: '12:00', chance: 0.5 }))
-  const draft = { operators: {}, values: {}, tolerance: {}, point: row.capture?.point }
-  for (const [key, value] of Object.entries(row.expect ?? {})) {
-    draft.operators[key] = typeof value !== 'object' ? 'equal' : 'not' in value ? 'not' : 'within'
-    draft.values[key] = value.equals ?? value.not ?? value
-    draft.tolerance[key] = value.tolerance
-  }
+  const draft = { point: row.capture?.point }
   function reset() {
     row.params = {}
     delete row.captures
     delete row.capture
     delete draft.point
-    draft.operators = {}
-    draft.values = {}
-    draft.tolerance = {}
   }
   function fields(form) {
     const { input, pick, checks } = form
@@ -304,8 +289,7 @@ function editVisit({ scenarioId, personaId, index }) {
       Object.entries(action.parameters ?? {}).map(([key, rule]) =>
         scalarField(form, key, rule, row.params, rule.required)).join('') +
       (required ? checks('Requires earlier steps', row, 'dependsOn', visits.slice(0, index).map(v => v.id)) +
-        '<div class="span overline">Checks and evidence</div>' +
-        expectations(form, action.observations, draft) + checks('State snapshots', row, 'captures', action.captures ?? []) +
+        checks('State snapshots', row, 'captures', action.captures ?? []) +
         captureFields(pick, row, action, draft) : '')
   }
   const title = (visits[index] ? 'Edit ' : 'Add ') + (required ? 'required step' : 'routine')
@@ -319,12 +303,6 @@ function editVisit({ scenarioId, personaId, index }) {
           if (step.dependsOn) step.dependsOn = step.dependsOn.map(id => id === original ? row.id : id)
       }
       delete row.expect
-      for (const [key, mode] of Object.entries(draft.operators)) {
-        const value = draft.values[key]
-        row.expect ??= {}
-        row.expect[key] = mode === 'equal' ? value : mode === 'not' ? { not: value } :
-          { equals: value, tolerance: draft.tolerance[key] }
-      }
     }
     if (!keys(row.params).length) delete row.params
     visits[index] = row

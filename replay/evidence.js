@@ -69,7 +69,7 @@ function totals() {
   const metrics = track.metrics ?? [
     [new Set(steps.map((s) => s.actor)).size, 'Profiles'],
     [new Set(steps.map((s) => s.day)).size, 'Active days'],
-    [count((s) => s.status === 'passed'), 'Checks passed']
+    [count((s) => s.attempted), 'Attempts']
   ]
   $('metrics').replaceChildren(...metrics.map(([value, key]) => fact([key, value], 'span', 'b')))
 }

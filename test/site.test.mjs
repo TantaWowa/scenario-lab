@@ -16,7 +16,7 @@ test('public demo builds only fictional artifacts and reads back the stale updat
   for (const [file, visits] of [['people.html', 6], ['club.html', 72]]) {
     const calendar = await readFile(join(dir, file), 'utf8')
     const recording = JSON.parse(calendar.split('id="recording">')[1].split('</script>')[0])
-    assert.equal(recording.summary.passed, visits)
+    assert.equal(recording.summary.recorded, visits)
     assert.ok(recording.visits.every(visit => visit.source === 'fixture'))
     assert.deepEqual(recording.media, {})
   }

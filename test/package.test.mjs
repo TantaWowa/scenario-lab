@@ -29,6 +29,7 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   const [pack] = JSON.parse(run('npm', 'pack', checkout, '--json'))
   if (process.env.SCENARIO_LAB_RELEASE_INTEGRITY) assert.equal(pack.integrity, process.env.SCENARIO_LAB_RELEASE_INTEGRITY)
   assert.ok(pack.files.some(({ path }) => path === 'LICENSE'))
+  assert.ok(pack.files.some(({ path }) => path === 'skills/scenario-lab/SKILL.md'))
   run('npm', 'install', '--save-dev', '--save-exact', './' + pack.filename)
   const manifest = await read('package.json')
   const lock = await read('package-lock.json')
@@ -42,11 +43,15 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
 
   await writeFile(join(cwd, 'consumer.mjs'), `
     import assert from 'node:assert/strict'
-    import { projects, drive, reopenCapture } from '@tantawowa/scenario-lab'
+    import { projects, drive, reopenCapture, sessionActions, liveReport, videoFrames, minimumVideoMs } from '@tantawowa/scenario-lab'
     import { studio } from '@tantawowa/scenario-lab/studio'
     assert.equal(typeof drive, 'function')
     assert.equal(typeof reopenCapture, 'function')
     assert.equal(typeof studio, 'function')
+    assert.equal(typeof sessionActions(), 'function')
+    assert.equal(typeof liveReport, 'function')
+    assert.equal(typeof videoFrames, 'function')
+    assert.equal(minimumVideoMs, 5000)
     for (const path of ['web', 'media', 'time', 'intent', 'kernel', 'report', 'child', 'device', 'duration', 'evidence'])
       await import('@tantawowa/scenario-lab/' + path)
     assert.deepEqual(Object.keys(projects), [])
@@ -83,6 +88,7 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   }
 
   await editor([], async origin => {
+    assert.equal((await fetch(origin + '/live')).status, 200)
     const draft = await (await fetch(origin + '/api/template/lantern')).json()
     assert.deepEqual(draft, JSON.parse(plan))
     const response = await fetch(origin + '/api/runs', {
@@ -103,7 +109,7 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   const metrics = join(installed, 'examples/report.json')
   const report = JSON.parse(run(bin, '--report', 'reports/festival', '--report-definition', metrics, '--summary'))
   assert.equal(report.views.visits[0].value, report.summary.planned)
-  assert.ok(report.summary.passed > 0)
+  assert.ok(report.summary.recorded > 0)
   const reportArgs = ['--report', 'reports/festival', '--report-definition', metrics]
   const standalone = run(bin, ...reportArgs, '--html')
   await editor([...reportArgs, '--report', 'reports/festival/run.json'], async origin => {

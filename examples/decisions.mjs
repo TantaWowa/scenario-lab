@@ -45,7 +45,7 @@ function score(decisions) {
     plan.choices.at(-1).action = action
     const result = study(plan)
     validActions++
-    if (result.checks.every((check) => check.passed)) completedObjectives++
+    if (result.events.some(e => e.kind === plan.goals[0].kind && e.day === plan.days)) completedObjectives++
     else failures.push({ visit: index + 1, reason: 'missed objective' })
   }
   return { validActions, completedObjectives, failures }
