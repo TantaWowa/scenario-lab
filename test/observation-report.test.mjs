@@ -26,6 +26,26 @@ function cli(t) {
 
 const example = (file) => JSON.parse(readFileSync(new URL('../examples/' + file + '.json', import.meta.url)))
 
+test('saved string facts use the visit time and retain explicit reading timestamps', async (t) => {
+  const { folder, report } = cli(t)
+  const at = '2027-01-01T08:00:00.000Z'
+  const sampledAt = '2027-01-01T08:00:01.000Z'
+  const plan = {
+    actors: { actor: {} },
+    events: [{ visitId: '1', actor: 'actor', device: 'client', action: 'open', mode: 'client+server', at }],
+    observations: { open: { label: { type: 'string' }, detail: { type: 'string' } } }
+  }
+  const run = await runJourney(plan, {
+    perform: () => ({ facts: { label: 'First', detail: { value: 'Second', at: sampledAt } } })
+  })
+  await saveJourney(folder, 'strings', plan, run)
+  const [visit] = report(join(folder, 'strings')).tables.visits.rows
+  assert.deepEqual(visit.readings.map(r => [r.name, r.value, r.at]), [
+    ['label', 'First', at],
+    ['detail', 'Second', sampledAt]
+  ])
+})
+
 test('the default CLI report shows festival observations with usable receipt links', async (t) => {
   const { folder, report } = cli(t)
   const definitions = example('definitions')
