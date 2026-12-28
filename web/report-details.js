@@ -109,7 +109,7 @@ function entryTitle({ row, table, previous, comparison }) {
     table === 'evidence' && row.start != null ? row.start + '–' + row.end + ' s' : '')
   const origin = joinText(row.source === 'server' ? 'Server only' : row.source, row.device)
   return `<span class="entry"><span><b>${esc(title || table)}</b><small>${esc(time)}</small></span>
-    <span>${esc(origin)}</span>${state ? `<span class="pill ${state === 'passed' ? '' : 'bad'}">${esc(state)}</span>` : ''}</span>`
+    <span>${esc(origin)}</span>${state ? `<span class="pill ${['recorded', 'passed'].includes(state) ? '' : 'bad'}">${esc(state)}</span>` : ''}</span>`
 }
 
 function facts(row, fields) {
@@ -139,7 +139,7 @@ function visitDetail(row) {
     <small>${esc(joinText(reading.occurredAt && 'Occurred ' + reading.occurredAt,
       reading.receivedAt && 'Received ' + reading.receivedAt, reading.originVisitId && 'Source visit ' + reading.originVisitId))}</small></p>`)
   const history = row.history.map(attempt => `<p>${esc(joinText('Recorded attempt ' + attempt.attempt, attempt.source,
-    attempt.at, attempt.attempted ? attempt.passed ? 'Passed' : 'Unsuccessful' : 'Not attempted',
+    attempt.at, attempt.attempted ? attempt.error || attempt.passed === false ? 'Error' : 'Recorded' : 'Not attempted',
     attempt.retry ? 'Retried' : '', attempt.error))}<small>${esc(attempt.evidence)}</small></p>`)
   const relevant = Object.fromEntries(Object.entries(snapshot.report.tables.visits.fields)
     .filter(([name]) => !name.includes('.') || name in row))

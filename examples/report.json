@@ -1,6 +1,6 @@
 {
   "sections": [
-    { "title": "Overview", "views": ["daily", "results", "maxPosition", "position"] },
+    { "title": "Overview", "views": ["daily", "results", "maxPosition"] },
     { "title": "Journeys", "views": ["visits", "deviceChanges", "timeline"] },
     { "title": "Evidence", "views": ["evidence"] }
   ],
@@ -14,15 +14,6 @@
       "kind": "total",
       "aggregate": "max",
       "measure": "observed.position",
-      "filters": [{ "field": "action", "op": "eq", "value": "play" }]
-    },
-    {
-      "id": "position",
-      "title": "Playback checks",
-      "kind": "comparison",
-      "expected": "expected.position",
-      "actual": "observed.position",
-      "tolerance": 1,
       "filters": [{ "field": "action", "op": "eq", "value": "play" }]
     },
     {

@@ -53,9 +53,6 @@ try {
     }
   }
   await checkActivity(meta.days)
-  await page.click('#checks')
-  assert.equal(await page.locator('#dialog .status').count(), ledger.checks.length)
-  await page.keyboard.press('Escape')
   if (frames.length) {
     await page.click('#captures')
     assert.equal(await page.locator('#dialog figure').count(), frames.length)
@@ -113,7 +110,7 @@ try {
   await visit(320, 600)
   assert.deepEqual(diagnostics, [])
   console.log(
-    'Edge passed · 5 viewports, roster, playback, jump, filters, analytics, checks, ' +
+    'Edge passed · 5 viewports, roster, playback, jump, filters, analytics, ' +
       frames.length +
       ' captures'
   )

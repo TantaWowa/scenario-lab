@@ -35,7 +35,6 @@ const names = {
   editorial: 'Admin change',
   choices: 'Required action',
   checkpoints: 'Capture or note',
-  goals: 'Expectation',
   generate: 'Generate people',
   content: 'Catalogue title'
 }
@@ -57,13 +56,7 @@ function routineFields(p) {
   const r = plan.scenario.routines[p.persona]
   const shared = plan.scenario.players.filter((a) => a.persona === p.persona).length
   return `<h3>Routine settings</h3><p>These settings apply to ${peopleCount(shared)}.</p>
-    <div class="form compact">
-    ${num('Weekday visits (%)', 'chance', Math.round(r.chance * 100), 0, 100)}
-    ${num('Weekend visits (%)', 'weekendChance', Math.round((r.weekendChance ?? r.chance) * 100), 0, 100)}
-    ${num('Usual hour · UTC', 'hour', r.hour, 0, 21)}
-    ${select('Preferred action', 'focus', r.focus, opts(actions()))}
-    ${projectInfo().kind === 'media' ? num('Typical viewing (seconds)', 'budget', r.budget, 3, 3900) : ''}
-    </div>`
+    ${routineInputs(r, actions(), projectInfo().kind === 'media')}`
 }
 function editProfile(input) {
   const p = actor(selected)
@@ -171,20 +164,12 @@ function editFields(section, row) {
         [false, 'No']
       ])
     )
-  const goal = section === 'goals'
   return (
-    textField(goal ? 'Expectation' : 'Label', 'title', row.title, true) +
+    textField('Label', 'title', row.title, true) +
     select('Person', 'player', row.player, [['', 'Anyone'], ...userOptions()]) +
-    select('Event', 'kind', row.kind, [...(goal ? [] : [['', 'First event on date']]), ...opts(outcomes())]) +
-    (goal
-      ? num('Minimum', 'min', row.min ?? 1, 0, 1000000) +
-        num('Maximum · optional', 'max', row.max, 0, 1000000, false) +
-        num('From day', 'from', row.from ?? 1, 1, plan.days) +
-        num('To day · optional', 'to', row.to, 1, plan.days, false)
-      : when(row, true) + select('Format', 'format', row.format, opts(['screenshot', 'video', 'note']))) +
-    (goal
-      ? ''
-      : '<p class="span">A date or event is required. The first match creates an instruction for a connected test driver.</p>')
+    select('Event', 'kind', row.kind, [['', 'First event on date'], ...opts(outcomes())]) +
+    when(row, true) + select('Format', 'format', row.format, opts(['screenshot', 'video', 'note'])) +
+    '<p class="span">Choose a date or event. The first match marks the moment to capture.</p>'
   )
 }
 

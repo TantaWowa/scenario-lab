@@ -45,10 +45,10 @@ test('two users share a phone, resume a location, then restore only the session 
   const saved = await other.checkpoint()
   assert.equal(saved.find((r) => r.profile === a.profile).hasLocation, false)
   assert.equal(saved.find((r) => r.profile === b.profile).hasLocation, true)
-  await assert.rejects(other.changeUser({ ...first, mode: 'resume' }), /location/)
+  assert.equal((await other.changeUser({ ...first, mode: 'resume' })).profile, a.profile)
 })
 
-test('logical devices are separate and a failed acknowledgement stops reuse', async () => {
+test('logical devices are separate and a failed open cannot retain the wrong user', async () => {
   const app = fixture()
   const a = await app.changeUser(first)
   app.login()
@@ -61,8 +61,8 @@ test('logical devices are separate and a failed acknowledgement stops reuse', as
     open: async (request) => ({ ...request, profile: 'another-user', session: false, restored: false }),
     capture: () => {}
   })
-  await assert.rejects(broken.changeUser(first), /confirm/)
-  await assert.rejects(broken.checkpoint(), /failed switch/)
+  await assert.rejects(broken.changeUser(first), /profile/)
+  assert.deepEqual(await broken.checkpoint(), [])
 })
 
 test('a slow capture cannot overlap the next user', async () => {
@@ -116,12 +116,12 @@ test('wrong account, device or visit in a hook fails even when the profile match
     const open = (request) => ({ ...request, session: false, restored: false })
     const capture = (request) => ({ ...request, session: false, hasLocation: false, ...wrong })
     const badOpen = deviceSessions({ open: (request) => ({ ...open(request), ...wrong }), capture })
-    await assert.rejects(badOpen.changeUser(first), /confirm/)
+    await assert.rejects(badOpen.changeUser(first), /profile/)
     const badSave = deviceSessions({ open, capture })
     const visit = await badSave.changeUser(first)
     await assert.rejects(badSave.checkpoint(), /save/)
     assert.throws(() => badSave.assertCurrent(visit), /Stale/)
-    await assert.rejects(badSave.changeUser(first), /failed switch/)
+    await badSave.changeUser(first)
   }
 })
 
@@ -190,11 +190,11 @@ test('a long playback can skip intermediate samples while preserving the first t
   await assert.rejects(advanceDuration({ ...invalid, at: '2027-01-01' }), /timezone/)
   await assert.rejects(advanceDuration({ ...invalid, signal: AbortSignal.abort() }), { name: 'AbortError' })
 })
-test('capture rules select a sample and failures, video ranges never extend past the recording', () => {
+test('capture rules select explicit moments, video ranges never extend past the recording', () => {
   const selected = captures({ every: 5, days: [30], first: true, actions: ['finish'] })
-  for (const item of [{ failed: true }, { firstVisit: true }, { index: 10 }, { day: 30 }, { action: 'finish' }])
+  for (const item of [{ firstVisit: true }, { index: 10 }, { day: 30 }, { action: 'finish' }])
     assert.ok(selected(item))
-  assert.equal(selected({ index: 3, day: 1 }), false)
+  assert.equal(selected({ index: 3, day: 1, failed: true }), false)
   assert.throws(() => captures({ every: -1 }))
   assert.deepEqual(
     clipRanges(

@@ -1,6 +1,6 @@
 # Record a visit and request a screenshot
 
-A capture point names the moment after an action while the same client session is still active. A project supplies its supported destinations and one driver. A tester selects a point and timing in [the scenario](definitions.md). Older journeys can keep using `captures` for required state snapshots.
+A capture point names the moment after an action while the same client session is still active. A project supplies its supported destinations and one driver. A tester selects a point and timing in [the scenario](definitions.md). Older journeys can keep using `captures` for optional state snapshots.
 
 ## Try a deferred request
 
@@ -20,7 +20,7 @@ node lab.mjs --definitions draft.json --capabilities examples/capabilities.json 
 node lab.mjs --report reports/paused
 ```
 
-The preview matches `reports/paused/plan.json`. The receipt records the fixture’s actual film and position. Choosing `immediate` on this in-memory fixture fails the capture check because it has no screenshot provider. Use a fresh ID for each run. Installed projects can use `npx scenario-lab` and the [packaged sample files](studio.md).
+The preview matches `reports/paused/plan.json`. The receipt records the fixture’s actual film and position. Choosing `immediate` on this in-memory fixture records `unavailable` because it has no screenshot provider. Use a fresh ID for each run. Installed projects can use `npx scenario-lab` and the [packaged sample files](studio.md).
 
 ## Declare destinations once
 
@@ -40,24 +40,24 @@ Derive the supported subset from the app’s normal routes. Keep existing naviga
 ```
 
 - Omit `devices` to support all project devices. Route parameters reuse the action’s typed inputs and must match exactly. Keep strings to public aliases of up to 128 ASCII letters, digits, hyphens and underscores, starting with a letter or digit.
-- Declare only safe dynamic fields. All declared fields must be observed. A state key matching an action parameter also checks that target. Other keys, such as a duration or media revision, establish a baseline on the first reading. Numeric tolerance is absolute and defaults to zero. Use the same units everywhere and measure the smallest useful tolerance on your devices.
+- Declare only safe dynamic fields. A recorded location needs all declared fields. A later replay uses them as a baseline. Numeric tolerance is absolute and defaults to zero. Use the same units everywhere.
 - Reject invalid positions and changed or unauthorized content in the project driver. Compare the actual asset, duration and version where available. An unchanged ID and duration alone cannot detect a replaced asset.
 
 | Selection | Client result |
 | --- | --- |
 | Omit `capture` | Existing behavior, with no location hooks |
 | `disabled` | Skip reading and capture |
-| `deferred` | Verify the visible destination now and retain its state without a screenshot |
-| `immediate` | Verify before and after collecting a reviewed screenshot |
+| `deferred` | Record the visible destination and its state without a screenshot |
+| `immediate` | Record the visible destination and request a reviewed screenshot |
 
-Enabled points use client visits in a hybrid plan. Explicit server-only visits stay on the server and record `server-only`. Neither disabled nor server-only requests earn a successful capture check. A wrong identity, screen, item or position results in `mismatch`. Missing capabilities at runtime, malformed readings and unreviewed media fail as `unavailable`. A capture failure leaves the action’s observations intact.
+A capture request leaves routing unchanged. API visits record `server-only`. A different identity, screen or route parameter produces `mismatch`. Missing readings or media produce `unavailable`. These results leave the action’s observations and later visits intact.
 
 ## Connect the driver
 
 Use [runJourney](definitions.md#connect-an-existing-driver). Keep the project’s driver and checkpoint store local. No routing framework is required. Each hook receives a request and the runner context, including an abort signal when available.
 
-1. In `confirm`, return the active actor, device, session alias and simulated time. Include a stable private `instance` if the process can change independently of the session. The driver must detect profile or process changes during each read.
-2. Implement `readLocation({ runId, visitId, actor, device, session }, context)`. Correlate the response with this request. Return those IDs, the independently observed actor, device and session, the same private instance when provided, the simulated `at`, the visible `screen`, and the declared `params` and `state`. Read the frontmost destination and active item after navigation settles. Do not infer them from a tab selection, last command or planned target.
+1. In `perform`, return the session alias if it differs from the planned one. Include a stable private `instance` when the process can change independently of the session.
+2. Implement `readLocation({ runId, visitId, actor, device, session }, context)`. Correlate the response with this request. Return those IDs, the independently observed actor, device and session, the same private instance when provided, the simulated `at`, the visible `screen`, and the declared `params` and `state`. Read the frontmost destination and active item as they appear at the capture point. Do not infer them from a tab selection, last command or planned target.
 3. Keep private context in a project store keyed by the generated `runId` **and** `visitId`. The same visit ID can recur across runs. Bind each entry to its original actor, device, session, property, asset and virtual instant. Report `hasCheckpoint: true` only for an available sandbox snapshot. Never overwrite it with a later read. The IDs grant no access. Keep resolver inputs, signed URLs, credentials and history out of public links, plan fields, readings and media.
 4. Implement `captureScreen(identity, context)` for immediate or later collection. Return a reviewed relative reference such as `{ file: 'stills/paused.png', redacted: true }`. Stage files privately until validation succeeds. After `saveJourney`, place only accepted files under the saved run directory. The [report](reports.md) reads PNG, JPEG and WebP screenshots from there.
 

@@ -1,7 +1,7 @@
 # Editable scenario definitions
 
 A project declares what its drivers can do in [capabilities.json](../examples/capabilities.json).
-A tester describes who participates, what must happen and what to check in
+Describe participants, actions and optional captures in
 [definitions.json](../examples/definitions.json). Both files are plain JSON. Use aliases and
 synthetic data only. Keep actual accounts, credentials, driver code and network destinations in
 the consuming project, outside both files.
@@ -19,7 +19,6 @@ const capabilities = JSON.parse(await readFile('examples/capabilities.json', 'ut
 const definitions = parseDefinitions(await readFile('examples/definitions.json', 'utf8'), capabilities)
 const watch = definitions.scenarios.premiere.events[1]
 watch.params.seconds = 600
-watch.expect.position.equals = 600
 validateDefinitions(definitions, capabilities)
 const edited = JSON.stringify(definitions, null, 2)
 const reopened = parseDefinitions(edited, capabilities)
@@ -42,7 +41,7 @@ and an `actions` object keyed by action ID. Each action can declare the followin
 | `roles`, `devices` | Restrict the action to subsets of the project lists. Omit either to inherit that whole list. |
 | `routes` | Supported execution paths from `server-only` and `client+server`. Defaults to both. |
 | `parameters` | Named inputs. Set `required: true` on each mandatory field. |
-| `observations` | Named facts a driver can independently read back after this action. |
+| `observations` | Named facts a driver can record while acting. |
 | `captures` | Names of supported capture points, such as `player` and `shelf`. |
 | `points` | Named screenshot points mapped to [supported destinations](locations.md) in the project. |
 
@@ -63,6 +62,7 @@ field names. Start with a letter and avoid names from the JavaScript object prot
 
 - A persona gives a `goal`, `interests`, one or more `devices`, a default `route` and a
   `habits` list. Use an empty list for a participant who only follows explicit steps.
+  For an [optional entry action](integration.md#respond-to-an-app-state), set `whenStateAction` using the app’s `sessionStates` and `sessionActions`.
   A habit has an `action`, `device`, UTC `time`, a daily `chance` from 0 to 1 and optionally
   a `weekendChance`, `params` and `route`.
 - A scenario has a `title`, named `actors` and a list of required `events`. An actor links a
@@ -70,16 +70,11 @@ field names. Start with a letter and avoid names from the JavaScript object prot
 - Each event has a unique `id`, `actor`, relative `day` starting at 1, UTC `time` in `HH:mm`,
   `device` and `action`. Add `params` and a `route` override as needed. A `dependsOn` list
   names earlier events in this scenario. Put each prerequisite first in the file and at an
-  earlier instant. To check a delayed effect, schedule a separate readback event after the write.
+  earlier instant. This orders visits even when an earlier action fails.
 - A device identifies the logical session. The route controls execution. Use `server-only`,
   `client+server` or `hybrid` for seeded routing. A single-path action needs that concrete
   route on the persona or step. Keep failed client attempts on their selected path.
-- An event's optional `expect` object maps observation names to exact values, a negative
-  comparison like `{"not": false}` or a numeric comparison like `{"equals": 300, "tolerance": 1}`.
-  Tolerance is an inclusive, nonnegative absolute difference. A missing observation fails all
-  comparisons, including negative ones. An optional `captures` list requests named evidence.
-  Expectations and capture requests are plans. Only a driver can supply observations and media.
-- To verify a screen after an action, select one [named point and timing](locations.md) with
+- An optional `captures` list requests named media. To record a screen, select one [named point and timing](locations.md) with
   `"capture": { "point": "paused", "timing": "deferred" }`. Leave it out for older projects.
 
 ## Assemble a campaign
@@ -110,12 +105,7 @@ festival --scenario premiere --id solo
 ```
 
 The preview is the exact JSON saved as `reports/opening/plan.json`. Inspect the attempts,
-typed observations and checks in `reports/opening/run.json`. Every attempted check links
-to its step, reading or snapshot with a relative JSON Pointer such as
-`run.json#/steps/2/facts/position`. A skipped action has no receipt. The CLI returns
-exit code 1 when a check fails. For example, change only the premiere’s expected position
-to 500 and use a new run ID. The player still reads 300 seconds. The failed check links to
-that value. The driver never sees the expectation.
+errors and available observations in `reports/opening/run.json`. An observation links to its step with a relative JSON Pointer.
 
 - The campaign supplies the start, days and seed. Standalone cases default to 2027-01-01,
   their last required day and seed 316. Override these with `--start`, `--days` and `--seed`.
@@ -145,41 +135,6 @@ const plan = planJourney(definitions, capabilities, {
 })
 const run = await runJourney(plan, adapter, { runners: 2 })
 await saveJourney('reports', 'opening', plan, run)
-if (!run.passed) process.exitCode = 1
 ```
 
-Use the [clock and driver hooks](integration.md) including `advanceTo`, `confirm` and
-`perform`. Confirm the active `actor` and `at` before each action. Return an optional
-session alias from confirmation when it differs from the planned logical key. Use
-`deviceSessions` to preserve profiles and queued work. Keep tokens and private accounts
-out of receipts. Inspect [the fixture](../examples/festival.mjs) for a small working driver.
-
-A performer returns the actual `mode`, a nonempty `facts` object and optional
-`snapshots`, `image`, `video` or `passed`. Use a declared observation name for each
-measurement. A named capture requires a nonempty snapshot, for example a readback or
-a reference to a recorded artifact. The fixture uses state snapshots only.
-
-```js
-const receipt = {
-  mode: 'client+server',
-  facts: {
-    position: {
-      value: 300, source: 'device', at: '2028-02-28T19:05:00Z',
-      item: 'comet', unit: 's', session: 'screen-1'
-    }
-  },
-  snapshots: { player: { file: 'player.png' } }
-}
-```
-
-Read values back from the system. A client visit with observations needs a device
-reading, even if additional fields come from the server. Server visits take server
-readings. The festival labels its simulated source `fixture`. A failed client action
-stays failed. If a prerequisite check fails, its dependent action cannot run.
-
-Use the actual sample time in `at`. It must be between dispatch and the post-action
-clock read by `adapter.readTime()`, or exactly at dispatch without this hook. For a
-queued update, include the original `occurredAt` and later `receivedAt` on the reading.
-An earlier occurrence can be verified by a new readback at reconnect. A stale sample
-cannot satisfy a new check. Supply optional `actor`, `device`, `visitId` or `session`
-only for the confirmed identity. Use non-sensitive aliases for items and sessions.
+The driver supplies `advanceTo` and `perform`. Return optional facts keyed by observation name. Each reading can include `value`, `at`, `source`, `unit` and `item`. Record only data available from the action. Failed inputs and absent facts never cancel subsequent visits. See [the fixture](../examples/festival.mjs).

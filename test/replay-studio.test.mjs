@@ -23,7 +23,7 @@ async function project(t, timing = 'deferred', mode = 'client+server') {
   delete play.captures
   play.capture = { point: 'paused', timing }
   play.route = mode
-  play.expect.position = 400
+  play.expect = { position: 400 }
   rules.destinations.player.state.duration = { type: 'integer', min: 1 }
   await writeFile(definitions, JSON.stringify(data))
   await writeFile(capabilities, JSON.stringify(rules))
@@ -33,9 +33,8 @@ async function project(t, timing = 'deferred', mode = 'client+server') {
   const driver = {
     advanceTo(time) { at = time },
     readTime: () => at,
-    confirm: event => ({ ...event, session: 'private-source-' + event.device, instance: 'private-instance' }),
-    perform: ({ mode, action }) => ({
-      mode,
+    perform: ({ mode, action, device }) => ({
+      mode, session: 'private-source-' + device, instance: 'private-instance',
       facts: action === 'publish' ? { published: { value: true, source: 'server', at } } :
         { position: { value: 300, source: mode === 'server-only' ? 'server' : 'device', at } }
     }),
@@ -98,10 +97,10 @@ async function project(t, timing = 'deferred', mode = 'client+server') {
     calls, unchanged: async () => assert.deepEqual(await bytes(), original) }
 }
 
-test('recorded visits open locally and later evidence survives a restart without changing original failures', async t => {
+test('recorded visits open locally and later evidence survives a restart without changing original facts', async t => {
   const { post, request, source, calls, start, unchanged } = await project(t)
   const original = await post('open', { dataset: 0 })
-  assert.equal(original.report.summary.failed, 1)
+  assert.equal(original.report.summary.recorded, 2)
   const info = await post('targets', source)
   assert.deepEqual(info.devices, [{ device: 'phone', checkpoint: false }, { device: 'tv', checkpoint: true }])
   assert.deepEqual(info.state, { seconds: 300, duration: 400 })

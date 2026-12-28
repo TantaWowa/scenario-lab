@@ -13,8 +13,7 @@ export async function renderReplay(ledger, evidencePath, inputs = []) {
     !Number.isSafeInteger(ledger.meta.turnDays) ||
     ledger.meta.turnDays < 1 ||
     !ledger.players?.length ||
-    !Array.isArray(ledger.events) ||
-    !Array.isArray(ledger.checks)
+    !Array.isArray(ledger.events)
   ) {
     throw new Error('Expected a Scenario Lab simulation ledger.')
   }

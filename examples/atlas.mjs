@@ -29,7 +29,6 @@ export default {
     choices: [
       { day: 1, player: 'v01', action: 'lesson' },
       { day: 7, player: 'v01', action: 'quiz' }
-    ],
-    goals: [{ title: 'Take a quiz', kind: 'quiz' }]
+    ]
   }
 }

@@ -7,21 +7,17 @@ button.close,#back{width:33px;height:33px;border:1px solid #d9e1d6;background:#f
 .bar{display:flex;align-items:center;gap:13px;padding:15px 22px;background:#fff;position:sticky;top:0;z-index:5;border-bottom:1px solid var(--rule)}
 .bar strong{font-size:17px;letter-spacing:-.4px;line-height:1.2}
 .bar button{flex:none}
-.bar button:hover,.copylink:hover,.rank:hover,.member:hover,.storytile:hover,.gallery button:hover,.related button:hover,.byline:hover,.scast button:hover{background:#f1f5ed}
+.bar button:hover,.copylink:hover,.rank:hover,.storytile:hover,.gallery button:hover,.related button:hover,.byline:hover,.scast button:hover{background:#f1f5ed}
 .copylink{font-size:12px;padding:6px 8px;color:#4c675f}
 .copytext{width:116px}
 #hint{position:fixed;z-index:10;background:#fefffc;color:var(--ink);width:max-content;max-width:298px;box-shadow:0 7px 26px #071c1b45;border:1px solid #c6d2c0;border-radius:12px;padding:12px 15px;font-size:12px;pointer-events:none}
 #hint>strong{font-size:14px;letter-spacing:-.3px;display:block}
-#hint span,#hint>b{display:block;margin-top:4px;color:var(--muted)}
+#hint>span,#hint>b{display:block;margin-top:4px;color:var(--muted)}
 .peek{display:flex;gap:9px;align-items:center;border-top:1px solid var(--rule);margin-top:7px;padding-top:6px;color:var(--muted)}
 .peek b{display:block;color:#203e35}
 :root{--web:#85bffe;--other:#eeaada}
 .track .web,#legend .web,.device.web{--v:var(--web)}
 .track .other,#legend .other,.device.other{--v:var(--other)}
-#legend button[aria-pressed=true]{background:#ffffff29;color:white}
-.track i.dim{opacity:.12}
-.line.faint .name{opacity:.45}
-.line.faint:hover .name{opacity:1}
 .running .line:not(.today) .name{opacity:.46}
 .running .line.today .name{color:var(--lime)}
 .running .line.today .bot{animation:step .66s both}
@@ -81,8 +77,8 @@ dialog[data-kind=scene] .bar{border:0;padding-block:17px}
 .script{padding:9px 19px 8px 34px;display:flex;flex-direction:column;min-width:0}
 .scast,.byline{display:flex;align-items:center;gap:10px;padding:0 0 16px;border-bottom:1px solid var(--rule)}
 .scast strong,.byline span{font-size:16px;font-weight:650;letter-spacing:-.35px}
-.scast .portrait,.byline .portrait,.storytile .portrait,.member .portrait{width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--hue) 41%,white);padding:4px}
-.scast small,.byline small,.member small,.gallery small,.storytile small,.figures small,.breakdown small,.trace small,.related small{display:block;color:var(--muted);font-size:12px;letter-spacing:0;font-weight:440;line-height:1.4}
+.scast .portrait,.byline .portrait,.storytile .portrait{width:48px;height:48px;border-radius:14px;background:color-mix(in srgb,var(--hue) 41%,white);padding:4px}
+.scast small,.byline small,.gallery small,.storytile small,.figures small,.breakdown small,.trace small,.related small{display:block;color:var(--muted);font-size:12px;letter-spacing:0;font-weight:440;line-height:1.4}
 .scast button,.detailLink,.trace button{color:#226949;font-size:13px;gap:4px;display:inline-flex;align-items:center}
 .scast button{padding:6px 9px;border:1px solid var(--rule);border-radius:20px;font-size:12px}
 .script .eyebrow,.record .eyebrow{margin:26px 0 10px}
@@ -93,7 +89,7 @@ dialog[data-kind=scene] .bar{border:0;padding-block:17px}
 .figures div,.breakdown div{padding:11px;background:#eef4ea;border-radius:12px}
 .figures small,.breakdown small{font-size:11.5px;font-weight:510}
 .figures b,.breakdown strong{display:block;font-size:clamp(19px,1.66vw,27px);letter-spacing:-.045em;margin-top:4px;line-height:1.12;font-variant-numeric:tabular-nums}
-.figures.warn div:nth-child(2),.breakdown div:last-child{color:#b23b32;background:#fff0eb}
+.figures.warn div:nth-child(2),.breakdown div.warn{color:#b23b32;background:#fff0eb}
 .outcomes{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:15px 0}
 .outcomes span{display:flex;align-items:center;gap:4px;font-size:12px;background:#ebf6e9;color:#255a3b;font-weight:560;border-radius:20px;padding:5px 9px}
 .outcomes svg{width:14px}
@@ -150,7 +146,7 @@ dialog.expanded{width:96vw;height:94dvh;background:#0b211e}
 .storytile span>span:not(.portrait){font-size:13px;color:var(--muted);font-weight:420}
 .go{border-radius:50%;background:#ddf8a4;display:inline-grid;place-items:center;width:36px;height:36px;color:#102e28;flex:none;margin-left:auto}
 .storytile:hover .go{background:#bded65}
-.gallery,.directory{display:grid;grid-template-columns:1fr 1fr;padding:16px 20px 22px;gap:9px}
+.gallery{display:grid;grid-template-columns:1fr 1fr;padding:16px 20px 22px;gap:9px}
 .gallery{grid-template-columns:repeat(3,1fr)}
 .gallery button{display:grid;text-align:left;justify-content:stretch;gap:7px;padding:7px;border:1px solid var(--rule);min-width:0;border-radius:13px}
 .shot{height:147px;display:block;position:relative;background:var(--pine);border-radius:9px;overflow:hidden}
@@ -158,13 +154,6 @@ dialog.expanded{width:96vw;height:94dvh;background:#0b211e}
 .shot .go{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
 .gallery button>span+span{padding:1px 3px 5px}
 .gallery small{font-size:11px}
-.member{padding:11px;text-align:left;border:1px solid var(--rule);border-radius:14px;gap:7px}
-.member .portrait{height:41px;width:41px}
-.member .icon{width:14px}
-.member small{font-size:11.5px}
-.search{display:flex;align-items:center;gap:8px;border:1px solid #bccdc1;padding:9px 12px;margin:15px 20px 0;border-radius:11px}
-.search input{border:none;flex:1;min-width:0;outline:none;font-size:15px}
-.search:focus-within{outline:2px solid #7eae94}
 dialog[data-kind=bio]{width:min(480px,94vw)}
 .bio,.run{padding:24px}
 .bio .profile{padding:0 0 17px}

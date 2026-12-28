@@ -44,3 +44,13 @@ function message(text = '', error = false) {
   $('message').classList.toggle('error', error)
   $('message').textContent = text
 }
+
+function routineInputs(r, choices, media) {
+  return `    <div class="form compact">
+    ${num('Weekday visits (%)', 'chance', Math.round(r.chance * 100), 0, 100)}
+    ${num('Weekend visits (%)', 'weekendChance', Math.round((r.weekendChance ?? r.chance) * 100), 0, 100)}
+    ${num('Usual hour · UTC', 'hour', r.hour, 0, 21)}
+    ${select('Routine focus', 'focus', r.focus, opts(choices))}
+    ${media ? num('Typical viewing (seconds)', 'budget', r.budget, 3, 3900) : ''}
+    </div>`
+}

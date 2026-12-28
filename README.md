@@ -14,9 +14,9 @@
 ## How it works
 
 1. **Build a population.** Define people, routines and required events in JSON or Studio. Combine scenarios on a calendar and keep the seed to repeat the same schedule.
-2. **Advance time across the system.** Connect your [client, server and database clocks](docs/integration.md#move-all-relevant-clocks). Skip the wait between visits and check that each participant has reached the scheduled time.
+2. **Advance time across the system.** Connect your [client, server and database clocks](docs/integration.md#move-all-relevant-clocks). Skip the wait between visits.
 3. **Switch context.** [Reuse a device](docs/integration.md#reuse-a-device) or a browser. Keep sessions and offline work separate for each person and device. Run routine actions through the API and open the app at key moments.
-4. **Follow the consequences.** Compare what the screen shows with what the service stored. Trace an unexpected result back through earlier visits, review captures and share an offline replay.
+4. **Observe and continue.** Record the attempted action, time, device and any available facts. Move on even when an action fails. Keep the structured records for later analysis.
 
 The core requires Node.js 22.15 or later and has no runtime dependencies. It can choose actions by weight or score words in a goal against local examples. Neither policy makes model API calls. Use a separate load test for capacity measurement.
 
@@ -52,11 +52,11 @@ node lab.mjs --project workshop --print > plan.json
 node lab.mjs --plan plan.json --id edited
 ```
 
-Each simulation folder includes an HTML replay, the input plan, event log, CSV files, summary and check results. If you shorten the date range, inspect the CLI's list of omitted actions. A goal can remain active after the action that satisfies it falls outside the run.
+Each simulation folder includes an HTML replay, the input plan, event log, CSV files and summary.
 
-## Run a journey with assertions
+## Run a journey
 
-A journey schedules visits and evaluates the readings a driver returns. The bundled example uses an in-memory driver. Run it from the checkout or [install the npm package and edit a copy in Studio](docs/studio.md).
+A journey schedules visits and records the facts a driver returns. The bundled example uses an in-memory driver. Run it from the checkout or [install the npm package and edit a copy in Studio](docs/studio.md).
 
 ```sh
 node lab.mjs --definitions examples/definitions.json \
@@ -65,7 +65,7 @@ node lab.mjs --report reports/opening --summary
 node lab.mjs --report reports/opening --html > opening.html
 ```
 
-The default campaign observes six visits and passes eleven checks. Compare `reports/opening/plan.json` with `run.json` to see the expected and recorded values. Run commands return exit code 1 for failed checks. Report generation can succeed even when the test failed.
+Compare the planned actions in `reports/opening/plan.json` with the attempts and observations in `run.json`. Open [live activity](docs/integration.md#live-activity) to follow a connected driver during a run.
 
 - [Define a journey](docs/definitions.md) with personas, scenarios and campaigns. Preview a schedule, select one participant or trace a failure to its source.
 - [Verify a screen](docs/locations.md) during a client visit. Request a screenshot immediately or retain the observed state for a later capture.
@@ -77,10 +77,10 @@ The default campaign observes six visits and passes eleven checks. Compare `repo
 | --- | --- |
 | Simulation | Generated decisions, expected session transitions and planned captures. |
 | Server only | A driver calls an isolated service, advances its clock and reads back stored effects. |
-| Client + server | A driver operates a test build. Correlate device observations with separate server readings to verify both. |
+| Client + server | A driver operates a test build. Record what the client naturally receives. |
 | Hybrid | One ordered run combines direct API visits with app milestones and a seeded sample. Each step records the target and routing reason. |
 
-The last three modes require your application's integration to verify its behavior. A simulated refresh cannot verify token rotation. A requested capture needs an image or recording from the driver. See [routing visits](docs/integration.md#route-visits) for an example using Microsoft Edge and a local service.
+Use an application driver for connected runs. Captures are optional. Keep server analysis separate from simulation.
 
 ## Connect an application
 
@@ -99,7 +99,7 @@ const script = scenarioFor(result)
 console.log(script.events.length)
 ```
 
-Pass only the input actions to `drive`. Check derived results independently. The [adapter reference](docs/integration.md) covers session switching, server and database clocks, accelerated duration events, browser isolation, evidence and the preflight checks to run before a long test. The [device example](examples/device.mjs) exercises both restore modes with an in-memory app. Run it with `node examples/device.mjs`.
+Pass only the input actions to `drive`. Check derived results independently. The [adapter reference](docs/integration.md) covers session switching, server and database clocks, accelerated duration events, browser isolation, captures and live activity. The [device example](examples/device.mjs) exercises both restore modes with an in-memory app. Run it with `node examples/device.mjs`.
 
 ## Compare local activity choices
 
@@ -112,7 +112,7 @@ llama-server --offline --no-ui --host 127.0.0.1 --port 8091 --parallel 1 --reaso
   --alias Qwen3-0.6B-Q8_0 -m Qwen3-0.6B-Q8_0.gguf
 ```
 
-Run the comparison in another shell. Stop the server after the first command. Replay uses the recorded choices and the simulator's normal action constraints and goal checks.
+Run the comparison in another shell. Stop the server after the first command. Replay uses the recorded choices and the simulator's normal action constraints.
 
 ```sh
 node lab.mjs --compare-decisions 8091 > comparison.json

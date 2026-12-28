@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { captures, clipRanges, renderEvidence } from '../index.mjs'
+import { captures, clipRanges, renderEvidence, requestedCaptures } from '../index.mjs'
+
+test('each persona captures the first or every matching moment on the selected device', () => {
+  const steps = ['web', 'phone', 'phone', 'phone'].map((device, i) => ({
+    id: i + 1, actor: i === 2 ? 'other' : 'sam', day: i + 1, hour: 8, device
+  }))
+  const once = { format: 'video', moment: 'open', device: 'phone' }
+  const often = { format: 'screenshot', moment: 'open', every: true }
+  const unavailable = { format: 'video', moment: 'close' }
+  const requests = requestedCaptures(steps, { sam: [once, often, unavailable] }, () => ['open'])
+  assert.deepEqual(requests, new Map([[1, [often]], [2, [once, often]], [4, [often]]]))
+})
 
 const visit = {
   day: 1,
@@ -64,7 +75,6 @@ test('a hybrid event explicitly identifies its route and cannot claim unsupporte
 
 test('sensitive checkpoints stay out of sparse screenshots, ranges and exported driver fields', () => {
   const sample = captures({ every: 5, days: [30], first: true })
-  assert.ok(sample({ failed: true }))
   assert.ok(sample({ index: 5 }))
   assert.ok(!sample({ sensitive: true, failed: true, day: 30 }))
   const span = { startMs: 0, endMs: 100 }

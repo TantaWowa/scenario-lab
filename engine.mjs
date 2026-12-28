@@ -4,7 +4,7 @@ import { day, second, rounds } from './kernel.mjs'
 import { prepare } from './scenario.mjs'
 import { visitTime, chooseDevice, choosePlan, viewingBudget } from './policy.mjs'
 import { intents } from './lib/intent.mjs'
-import { audit, totals } from './audit.mjs'
+import { totals } from './lib/goals.mjs'
 
 function administer({ player, kind, key, value, reason, content }, at, world) {
   const change = { player, device: 'Web', kind, reason }
@@ -221,7 +221,7 @@ export function* turns({
     yield { turn, day: offset + length, events: structuredClone(rows) }
   }
   const ledger = { meta, players, catalog, events, totals: totals(events) }
-  return { ...ledger, checks: audit(ledger) }
+  return ledger
 }
 
 export function simulate(options = {}) {

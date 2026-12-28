@@ -10,7 +10,7 @@
 <body>
 <header><div class="row wrap">
   <div class="brand"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="8" fill="#102f35"/><path d="M9 15q0-3 2.5-3l13 8-13 8Q9 28 9 25Z" fill="#7fefd1"/><path d="M21 12l12 8-12 8M16 12l12 8-12 8" stroke="#7fefd1" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> Scenario Lab <span class="product">Studio</span><span class="pill">Local</span></div>
-  <div class="row tools"><button id="load">Import</button><input type="file" id="file" accept=".json" hidden><button id="save">Export plan</button>
+  <div class="row tools"><a id="live" href="/live" hidden>Live runs</a><button id="load">Import</button><input type="file" id="file" accept=".json" hidden><button id="save">Export plan</button>
   <button id="run" class="primary" disabled><svg viewBox="0 0 24 24" class="icon"><path d="M6 3L21 12L6 21Z" fill="currentColor"/></svg>Run simulation</button></div>
 </div></header>
 <main class="wrap">
@@ -21,7 +21,7 @@
   </div>
   <nav class="row" aria-label="Scenario editor">
     <button data-screen="setup">Setup</button><button data-screen="people">People <small id="people-count"></small></button>
-    <button data-screen="schedule">Calendar</button><button data-screen="goals">Checks &amp; captures</button><button data-screen="runs">Reports <small id="runs-count"></small></button>
+    <button data-screen="schedule">Calendar</button><button data-screen="goals">Captures</button><button data-screen="runs">Reports <small id="runs-count"></small></button>
     <button data-screen="json">JSON</button>
   </nav>
   <div role="status" aria-live="polite" id="message" hidden></div>

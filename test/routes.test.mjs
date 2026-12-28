@@ -24,7 +24,7 @@ test('sampling is stable across reordered visits, shared visit IDs and timezone 
   assert.deepEqual(route({ ...visit, at: '2027-01-03T02:00:00+01:00' }), route(visit))
 })
 
-test('hybrid honors explicit paths, then milestones and scheduled captures, then the sample', () => {
+test('hybrid honors explicit paths, then milestones, then the sample', () => {
   const api = visitRoutes({ ...policy, sample: 0, server: 'Sandbox', client: 'Edge' })
   const app = visitRoutes({ ...policy, sample: 1 })
   const initial = { ...visit, milestone: true, force: 'server-only', reason: 'Initial booking' }
@@ -33,7 +33,7 @@ test('hybrid honors explicit paths, then milestones and scheduled captures, then
   assert.equal(api({ ...visit, force: 'client+server' }).mode, 'client+server')
   assert.equal(api({ ...visit, milestone: true }).platform, 'Edge')
   assert.equal(api({ ...visit, milestone: true, platform: 'Desktop' }).platform, 'Desktop')
-  assert.equal(api({ ...visit, captures: [{}] }).mode, 'client+server')
+  assert.equal(api({ ...visit, captures: [{}] }).mode, 'server-only')
   assert.equal(api({ ...visit, captures: [] }).mode, 'server-only')
   assert.equal(app({ actor: 'jo', at: visit.at, action: { device: 'phone' } }).platform, 'phone')
   for (const mode of ['client+server', 'server-only']) {
@@ -48,13 +48,11 @@ test('routing covers reactions while only original visits contribute to coverage
     plan,
     {
       advanceTo() {},
-      confirm: (event) => event,
       perform: ({ mode }) => ({ mode, facts: { booked: true } }),
       react: (event) => (event.force ? [{ ...visit, milestone: true, reason: 'Check booking' }] : [])
     },
     { route }
   )
-  assert.equal(run.passed, true)
   assert.deepEqual(run.coverage, { planned: 2, attempted: 2, observed: 2 })
   assert.deepEqual(
     run.steps.map((step) => step.mode),
@@ -86,32 +84,13 @@ test('a failed client stays on its selected route, with no duplicate attempt or 
   )
   assert.deepEqual(
     calls,
-    ['confirm', 'perform', 'capture'].map((hook) => [hook, 'client+server'])
+    [['perform', 'client+server'], ['perform', 'server-only']]
   )
-  assert.deepEqual(run.coverage, { planned: 2, attempted: 1, observed: 0 })
-  assert.equal(run.passed, false)
+  assert.deepEqual(run.coverage, { planned: 2, attempted: 2, observed: 0 })
   assert.equal(run.steps[0].reason, 'Seeded sample')
   assert.equal(run.steps[0].platform, 'tablet')
   assert.equal(run.steps[0].mode, 'client+server')
   assert.ok(!Object.hasOwn(visit, 'mode'))
-})
-
-test('a conflicting route on confirmation or receipt cannot pass as a client observation', async () => {
-  for (const conflict of ['confirm', 'perform']) {
-    const run = await drive(
-      plan,
-      {
-        advanceTo() {},
-        confirm: (event) => (conflict === 'confirm' ? { ...event, platform: 'API' } : event),
-        perform: () => ({ mode: 'server-only', facts: { booked: true } })
-      },
-      { route }
-    )
-    assert.equal(run.passed, false)
-    assert.equal(run.steps[0].attempted, conflict === 'perform')
-    assert.equal(run.steps[0].observed, false)
-    assert.match(run.steps[0].error, /route/i)
-  }
 })
 
 test('invalid policies or routing instructions fail before dispatch', async () => {

@@ -16,7 +16,7 @@ test('a seeded calendar, offline position and handoffs replay across turn sizes'
   for (const turnDays of [1, 7]) {
     const run = study({ ...plan, turnDays })
     assert.deepEqual(run, study({ ...plan, turnDays }))
-    assert.ok(run.checks.every((c) => c.passed))
+    assert.ok(!('checks' in run))
     const first = run.events.filter(
       (e) => e.player === 'v01' && e.day <= 5 && ['offline', 'play', 'resume'].includes(e.kind)
     )
@@ -45,7 +45,6 @@ test('single-user and shorter plans show omissions and leave templates intact', 
     run.players.map((p) => p.id),
     ['v01']
   )
-  assert.ok(run.checks.some((c) => !c.passed))
   p.scenario.players.pop()
   assert.equal(template('lantern').scenario.players.length, 5)
   assert.throws(() => study({ ...p, days: 0 }), /days/)
@@ -62,7 +61,7 @@ test('generated users have stable, distinct names and identifiers', () => {
 })
 test('routine projects keep their own activity rules and reject impossible schedules', () => {
   const plan = template('workshop')
-  assert.ok(study(plan).checks.every((c) => c.passed))
+  assert.ok(study(plan).events.length)
   const impossible = [{ day: 1, player: 'v01', action: 'attend' }]
   assert.throws(() => study({ ...plan, choices: impossible }))
   assert.throws(() => study({ ...plan, choices: plan.choices.concat(plan.choices) }), /Only one/)

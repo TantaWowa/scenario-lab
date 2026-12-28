@@ -10,6 +10,7 @@ if (standalone) await import('./examples/register.mjs')
 const journeyOptions = ['definitions', 'capabilities', 'scenario', 'campaign', 'route', 'runners']
 const strings = [
   ...journeyOptions,
+  'control', 'preview', 'before', 'after', 'operator',
   'plan',
   'report-definition',
   'people',
@@ -52,6 +53,12 @@ scenario-lab --definitions file.json --capabilities file.json (--scenario ID | -
 scenario-lab --report RUN_FOLDER_OR_RECEIPT [--report-definition file.json] [--summary | --html [--people highlights.json]]
 scenario-lab --studio --report RUN_FOLDER_OR_RECEIPT [--report OTHER_RUN] [--report-definition file.json]
 scenario-lab --studio [--definitions file.json --capabilities file.json --reports reports]
+scenario-lab --control describe|status|reports
+scenario-lab --control preview|run (--id SAVED_RUN | --scenario ID) [--before VISIT | --after VISIT] [--operator agent|human] [--print]
+scenario-lab --control start --preview PREVIEW_ID
+scenario-lab --control transfer --id ACTIVE_RUN --operator agent|human
+scenario-lab --control resume|stop --id ACTIVE_RUN
+Set SCENARIO_LAB_PORT to the local app Studio port (default 5191).
 scenario-lab --compare-runners 3
 scenario-lab --compare-decisions local-port
 scenario-lab --replay-decisions comparison.json`)
@@ -83,7 +90,15 @@ async function reportCommand({ report: paths, studio, summary, html, people, 're
   } else console.log(JSON.stringify(report, null, 2))
 }
 
-if ('people' in values || 'report' in values || 'report-definition' in values || values.summary || values.html) {
+if (values.control) {
+  const { control } = await import('./lib/control.mjs')
+  try {
+    console.log(JSON.stringify(await control(values), null, 2))
+  } catch (error) {
+    console.error(error.message)
+    process.exitCode = 1
+  }
+} else if ('people' in values || 'report' in values || 'report-definition' in values || values.summary || values.html) {
   await reportCommand(values)
 } else if (values.studio) {
   for (const key of Object.keys(values))
@@ -132,14 +147,10 @@ if ('people' in values || 'report' in values || 'report-definition' in values ||
     const id = values.id ?? 'run-' + Date.now()
     await saveJourney(folder, id, plan, run)
     const receipt = pathToFileURL(resolve(folder, id, 'run.json'))
-    const failed = run.checks.filter((check) => !check.passed)
     for (const note of plan.notices) console.log(note)
     console.log('Fictional fixture · ' + run.coverage.observed + '/' + run.coverage.planned + ' visits observed')
-    console.log(run.checks.length - failed.length + '/' + run.checks.length + ' checks passed')
-    for (const check of failed)
-      console.error(check.visitId, check.name, check.detail, new URL(check.evidence ?? 'plan.json', receipt).href)
+    console.log(run.coverage.attempted + ' attempted · ' + run.steps.filter(step => step.error).length + ' errors')
     console.log(receipt.href)
-    if (!run.passed) process.exitCode = 1
   }
 } else {
   if (values.plan && values.project) throw Error('Choose either a plan file or a project')
@@ -162,7 +173,6 @@ if ('people' in values || 'report' in values || 'report-definition' in values ||
   const id = values.id ?? 'run-' + Date.now()
   const folder = resolve(values.reports ?? 'reports')
   const summary = await saveRun(folder, id, plan, { evidence: values.evidence })
-  const failed = summary.checks.filter((c) => !c.passed)
   console.log(
     summary.app +
       ' · ' +
@@ -175,8 +185,5 @@ if ('people' in values || 'report' in values || 'report-definition' in values ||
   )
   console.log(summary.totals)
   for (const detail of summary.omitted) console.log(detail)
-  console.log(summary.checks.length - failed.length + '/' + summary.checks.length + ' checks passed')
-  for (const c of failed) console.error(c.name + ' · ' + c.detail)
   console.log(resolve(folder, id, 'replay.html'))
-  if (failed.length) process.exitCode = 1
 }

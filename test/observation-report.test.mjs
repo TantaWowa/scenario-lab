@@ -26,11 +26,11 @@ function cli(t) {
 
 const example = (file) => JSON.parse(readFileSync(new URL('../examples/' + file + '.json', import.meta.url)))
 
-test('the default CLI report shows planned, actual and failed festival checks with usable receipt links', async (t) => {
+test('the default CLI report shows festival observations with usable receipt links', async (t) => {
   const { folder, report } = cli(t)
   const definitions = example('definitions')
   definitions.personas.commuter.habits = []
-  definitions.scenarios.premiere.events[1].expect.position = 123
+  definitions.scenarios.premiere.events[1].expect = { position: 123 }
   const plan = planJourney(definitions, example('capabilities'), { campaign: 'festival' })
   const run = await runJourney(plan, festivalDriver())
   await saveJourney(folder, 'cinema', plan, run)
@@ -42,23 +42,19 @@ test('the default CLI report shows planned, actual and failed festival checks wi
     plan.events.map((event) => event.at)
   )
   const play = rows.find((row) => row.action === 'play')
-  assert.equal(play.status, 'failed')
+  assert.equal(play.status, 'recorded')
   assert.equal(play.source, 'fixture')
   assert.equal(play.device, 'tv')
   assert.equal(play.item, 'comet')
   assert.equal(fields['observed.position'].unit, 's')
   assert.equal(play['observed.position'], 300)
-  const check = play.checks.find((row) => row.name === 'position')
-  assert.equal(check.expected, 123)
-  assert.equal(check.actual, 300)
-  assert.equal(check.passed, false)
-  const value = check.evidence
+  assert.deepEqual(play.checks, [])
+  const value = play.readings[0].evidence
     .split('#/')[1]
     .split('/')
     .reduce((record, key) => record[key], run)
   assert.equal(value.value, 300)
-  assert.ok(play.checks.some((c) => c.kind === 'capture' && c.evidence.endsWith('/snapshots/player')))
-  assert.equal(result.summary.failed, 1)
+  assert.equal(result.summary.recorded, plan.events.length)
 })
 
 function orchard() {
@@ -134,7 +130,6 @@ test('the orchard CLI keeps actual identity, ordered attempts, missing visits an
   assert.equal(rows[2].readings[0].occurredAt, first.at)
   assert.equal(rows[2].readings[0].receivedAt, delayed.at)
   assert.equal(rows[2].readings[0].session, 'west-2')
-  assert.equal(rows[3].checks[0].passed, false)
   assert.equal(result.summary.planned, 4)
   assert.equal(result.summary.passed, 2)
 })
@@ -220,22 +215,6 @@ test('conflicting duplicates remain failures even when both steps claim success'
   assert.equal(result.tables.visits.rows[1]['observed.depth'], 11)
 })
 
-test('the driver and reader agree on declared units and keep missing negative expectations unverified', async () => {
-  const caps = example('capabilities')
-  caps.actions.play.observations.position.unit = 'ms'
-  const plan = planJourney(example('definitions'), caps, { scenario: 'premiere' })
-  const run = await runJourney(plan, festivalDriver())
-  const row = journeyReport(plan, run).tables.visits.rows.find((r) => r.action === 'play')
-  assert.equal(row.status, 'failed')
-  assert.match(row.checks.find((c) => c.name === 'position').detail, /requires ms, received s/)
-  const orchardCase = orchard()
-  orchardCase.plan.events[3].expect.depth = { not: 50 }
-  const missing = journeyReport(orchardCase.plan, orchardCase.run).tables.visits.rows[3]
-  assert.equal(missing.status, 'missing')
-  assert.equal(missing.checks[0].passed, false)
-  assert.equal(missing.checks[0].actual, undefined)
-})
-
 test('the same row counts once across overlapping sources and delayed data does not replace a later sample', () => {
   const { plan, run } = orchard()
   const first = run.observations[0]
@@ -274,13 +253,13 @@ test('report options cannot replace recorded checks with a pair of planned value
   assert.equal(report.views[0].groups[0].value, 1)
 })
 
-test('a bad reading outranks a missing sibling and copied input parameters cannot verify a journey', () => {
+test('legacy expectations do not grade observations and copied inputs cannot replace readings', () => {
   const { plan, run } = orchard()
   plan.observations.measure.moisture = { type: 'number' }
   plan.events[0].expect = { moisture: 20, depth: 30 }
   run.steps[0].params = { depth: 30 }
   const result = journeyReport(plan, run)
-  assert.equal(result.tables.visits.rows[0].status, 'failed')
+  assert.equal(result.tables.visits.rows[0].status, 'passed')
   assert.throws(
     () =>
       journeyReport(plan, run, {

@@ -41,8 +41,7 @@
           "actor": "host",
           "device": "desk",
           "action": "publish",
-          "params": { "film": "comet" },
-          "expect": { "published": true }
+          "params": { "film": "comet" }
         },
         {
           "id": "watch",
@@ -54,7 +53,6 @@
           "route": "client+server",
           "action": "play",
           "params": { "film": "comet", "seconds": 300 },
-          "expect": { "position": { "equals": 300, "tolerance": 1 } },
           "captures": ["player"]
         }
       ]
@@ -74,7 +72,6 @@
           "route": "client+server",
           "action": "browse",
           "params": { "topic": "sky" },
-          "expect": { "visible": { "not": false } },
           "captures": ["shelf"]
         }
       ]

@@ -1,12 +1,36 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { planJourney } from '../index.mjs'
+import { planJourney, sessionActions } from '../index.mjs'
 
 const example = (name) => JSON.parse(readFileSync(new URL('../examples/' + name + '.json', import.meta.url)))
 const caps = example('capabilities')
 const plan = (options = {}, data = example('definitions')) =>
   planJourney(data, caps, { campaign: 'festival', ...options })
+
+test('a persona responds to app states independently per actor and logical device', async () => {
+  const data = example('definitions')
+  data.personas.commuter.whenStateAction = { states: ['locked', 'new'], action: 'usePasskey' }
+  assert.throws(() => plan({}, data), /whenStateAction/)
+  const app = { ...caps, sessionStates: { locked: 'Locked', new: 'New' }, sessionActions: { usePasskey: 'Use passkey' } }
+  const { events } = planJourney(data, app, { campaign: 'festival' })
+  const visit = events.find(v => v.whenStateAction)
+  const enter = sessionActions()
+  const bridge = { readState: () => 'new', act: async action => action === 'usePasskey' ? 'ready' : 'locked' }
+  const session = await enter(visit, {}, bridge)
+  assert.equal(session.action, 'usePasskey')
+  assert.equal(session.attempt.state, 'ready')
+  assert.equal((await enter({ ...visit, actor: 'alex' }, {}, bridge)).previous, undefined)
+  assert.equal((await enter({ ...visit, device: 'watch' }, {}, bridge)).previous, undefined)
+  const unchanged = await enter(visit, {}, { readState: () => 'unknown' })
+  assert.equal(unchanged.previous, 'ready')
+  assert.equal(unchanged.attempt, undefined)
+  const row = {}
+  await assert.rejects(enter(visit, row, { readState: () => 'locked', act: () => { throw Error('Unavailable') } }))
+  assert.equal(row.session.attempt.action, 'usePasskey')
+  assert.equal(row.session.atOpen, 'locked')
+  assert.equal((await enter({ ...visit, whenStateAction: undefined }, {}, bridge)).attempt, undefined)
+})
 
 test('a focused campaign keeps supporting actors, explicit routes, dependencies and stable visits', () => {
   const data = example('definitions')

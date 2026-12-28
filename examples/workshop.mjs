@@ -29,7 +29,6 @@ export default {
     choices: [
       { day: 1, player: 'v01', action: 'book' },
       { day: 6, player: 'v01', attendance: 'rest' }
-    ],
-    goals: [{ title: 'Use a booking', kind: 'attend' }]
+    ]
   }
 }

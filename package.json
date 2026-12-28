@@ -37,7 +37,6 @@
     "url": "git+https://github.com/TantaWowa/scenario-lab.git"
   },
   "files": [
-    "audit.mjs",
     "engine.mjs",
     "export-replay.mjs",
     "index.mjs",
@@ -56,6 +55,7 @@
     "replay/*.js",
     "replay/check.mjs",
     "docs/*.md",
+    "skills/scenario-lab/SKILL.md",
     "examples/*.mjs",
     "examples/definitions.json",
     "examples/capabilities.json",
