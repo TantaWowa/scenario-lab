@@ -176,8 +176,8 @@ unavailable media with `captureError` and a safe `captureNote`.
 import { deviceCaptures } from '@tantawowa/scenario-lab'
 
 const media = deviceCaptures(folder, device => {
-  const owner = device.owner
-  return () => owner !== device.owner ? 'Device changed users' : undefined
+  const changes = device.ownerChanges
+  return () => changes !== device.ownerChanges ? 'Device changed users' : undefined
 })
 
 for (const visit of visits) {
@@ -198,8 +198,10 @@ silent MP4. The optional `videoFrames` encoder uses FFmpeg and supplies
 the encoded `durationMs`. Continuous recordings without a duration use
 `ffprobe`. Protect sensitive screens in the device hook. The guard runs
 at capture start and returns a function that can withhold the file by
-returning a safe reason at capture end. It receives the screenshot result
-for stills. Never include credentials or private paths.
+returning a safe reason. It receives the screenshot result for stills.
+For video it runs just before and after the device stops recording. Track
+changes with a counter if a device can switch away and back to the same
+user. Never include credentials or private paths.
 
 `stop(visit)` schedules a short clip to finish after at least five seconds
 of wall time. Continuous recording stays active until `finish()` after the
