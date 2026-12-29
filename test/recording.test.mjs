@@ -92,3 +92,47 @@ test('a device privacy change withholds pending files and errors stay local', as
   }
   assert.equal(other.captureNote, 'Device changed users')
 })
+
+test('a change of owner during device shutdown withholds the recording', async t => {
+  const dir = await folder(t)
+  const file = join(dir, 'source.mp4')
+  const media = deviceCaptures(dir, device => {
+    const owner = device.owner
+    return () => owner !== device.owner && 'Device changed users'
+  })
+  const device = {
+    owner: 'first',
+    startRecording: () => ({
+      startMs: performance.now() - 6000,
+      async stop() {
+        await writeFile(file, 'private')
+        device.owner = 'second'
+        return file
+      }
+    })
+  }
+  const visit = {}
+  media.record(device, visit, 'evening')
+  await media.finish()
+  assert.deepEqual(await readdir(dir), [])
+  assert.deepEqual(visit.evidence, [])
+  assert.equal(visit.captureNote, 'Device changed users')
+})
+
+test('visits before the first frame and simultaneous visits keep their chapters', async t => {
+  const dir = await folder(t)
+  const file = join(dir, 'source.mp4')
+  await writeFile(file, 'captured')
+  const media = deviceCaptures(dir)
+  const startMs = performance.now() - 10000
+  const device = { startRecording: () => ({ startMs, durationMs: 9000, stop: () => file }) }
+  const visits = [{}, {}, {}, {}, {}]
+  media.record(device, visits[0], 'morning', { continuous: true })
+  for (const [i, offset] of [-100, -60, 1750, 1750, 9500].entries())
+    media.mark(device, visits[i], 'arrive', '2027-01-0' + (i + 1) + 'T09:00:00Z', startMs + offset)
+  await media.finish()
+  const clips = visits.slice(0, 4).map(visit => visit.evidence[0])
+  assert.deepEqual(clips.map(clip => clip?.marks[0].time), [0, 0, 1.75, 1.75])
+  assert.ok(clips.every(clip => clip.end - clip.start >= 5 && clip.end <= 9))
+  assert.equal(visits[4].captureNote, 'Visit outside the recording')
+})
