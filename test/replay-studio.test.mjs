@@ -235,12 +235,18 @@ test('server and disabled visits cannot inspect or reopen a client', async t => 
   }
 })
 
-test('immediate images use the trusted run folder and never carry unrelated project files', async t => {
+test('immediate images share the run with private media and never carry unrelated files', async t => {
   const { start, driver, folder, definitions, capabilities } = await project(t, 'immediate')
   const { post, origin } = await start({
     folder, definitions, capabilities,
     createDriver: (plan, stage) => ({
       ...driver,
+      async perform(event) {
+        const result = driver.perform(event)
+        if (event.action !== 'play') return result
+        await writeFile(join(stage.folder, 'clip.mp4'), 'local recording')
+        return { ...result, evidence: [{ file: 'clip.mp4' }] }
+      },
       async captureScreen() {
         await writeFile(join(stage.folder, 'reviewed.png'), Buffer.from(png, 'base64'))
         await writeFile(join(stage.folder, 'private.png'), Buffer.from(png, 'base64'))
@@ -251,7 +257,9 @@ test('immediate images use the trusted run folder and never carry unrelated proj
   const { revision, definitions: data } = await (await fetch(origin + '/api/journey')).json()
   const { id, run } = await post('journey/run', { revision, definitions: data, options: { scenario: 'premiere' } })
   assert.equal(run.steps[1].location.status, 'captured')
+  assert.equal(await readFile(join(folder, id, 'clip.mp4'), 'utf8'), 'local recording')
   const result = await post('open', { dataset: 0 })
   assert.deepEqual(result.media, { 'reviewed.png': 'data:image/png;base64,' + png })
+  assert.doesNotMatch(await post('export', { dataset: 0 }), /clip\.mp4|local recording/)
   await assert.rejects(readFile(join(folder, id, 'private.png')), { code: 'ENOENT' })
 })

@@ -172,6 +172,14 @@ object for each session. Supply a unique filename stem per capture and a
 mutable visit record. The SDK attaches files to `visit.evidence` and records
 unavailable media with `captureError` and a safe `captureNote`.
 
+In a connected Journey editor, `createDriver(plan, { folder })` receives a
+private staging folder. Pass it to `deviceCaptures`. Use the fourth argument
+of `perform(event, actor, id, { step })` for the visit record and call
+`media.stop(step)` in `release(event, id, { step })`. Return `close: media.finish`
+so pending media and notes reach the receipt after the last action. Studio
+keeps referenced files with the run and discards unused files. Only files
+explicitly reviewed and marked `redacted: true` appear in shareable reports.
+
 ```js
 import { deviceCaptures } from '@tantawowa/scenario-lab'
 
