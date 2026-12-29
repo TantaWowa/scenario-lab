@@ -28,7 +28,7 @@ const csvList = (v) =>
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-async function request(path, data) {
+async function request(path, data, includePreview = false) {
   const response = await fetch(
     path,
     data == null
@@ -37,7 +37,7 @@ async function request(path, data) {
   )
   const result = await response.json()
   if (!response.ok) throw Error(result.error || 'Unable to read the local service')
-  return result
+  return includePreview ? { plan: result, previewId: response.headers.get('X-Scenario-Preview') } : result
 }
 function message(text = '', error = false) {
   $('message').hidden = !text

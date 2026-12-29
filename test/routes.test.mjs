@@ -84,7 +84,10 @@ test('a failed client stays on its selected route, with no duplicate attempt or 
   )
   assert.deepEqual(
     calls,
-    [['perform', 'client+server'], ['perform', 'server-only']]
+    [
+      ['perform', 'client+server'], ['capture', 'client+server'],
+      ['perform', 'server-only'], ['capture', 'server-only']
+    ]
   )
   assert.deepEqual(run.coverage, { planned: 2, attempted: 2, observed: 0 })
   assert.equal(run.steps[0].reason, 'Seeded sample')

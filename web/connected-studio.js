@@ -105,7 +105,7 @@ function takeoverButton(v) {
     <label>Pause<select name="phase"><option value="after">After this visit</option>
     ${before?'<option value="before">Before '+esc(project.actions[v.action]?.label || v.action)+'</option>':''}</select></label>
     <label>Control<select name="operator"><option value="human">Human</option><option value="agent">Agent</option></select></label>
-    <button class="primary" data-manual="${esc(v.visitId)}" data-actor="${esc(v.actor)}"
+    <button class="primary" data-manual="${esc(JSON.stringify(v.visitId))}" data-actor="${esc(v.actor)}"
     data-device="${esc(v.device)}" data-at="${esc(v.at)}">${saved?'Preview rerun with breakpoint':'Set breakpoint'}</button></section>`
 }
 document.addEventListener('click', handle(async event => {
@@ -114,7 +114,7 @@ document.addEventListener('click', handle(async event => {
   if (page === 'reports') recording = currentReport
   const { manual: id, actor, device, at } = button.dataset
   const form = button.closest('.breakpoint')
-  manual = { id: +id, actor, device, at, phase: form.querySelector('[name=phase]').value,
+  manual = { id: JSON.parse(id), actor, device, at, phase: form.querySelector('[name=phase]').value,
     operator: form.querySelector('[name=operator]').value }
   try { await preview() }
   catch (error) {
