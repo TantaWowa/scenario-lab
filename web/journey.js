@@ -295,6 +295,8 @@ function receipts() {
         ${rows(observations[event.visitId] ?? [], fact =>
           '<p>' + esc(fact.source + ' · ' + fact.name + ' = ' + fact.value + (fact.unit ? ' ' + fact.unit : '') + ' · ' + fact.at) + '</p>')}
         ${step?.location ? '<p>' + esc(step.location.status) + '</p>' : ''}
+        ${step?.evidence?.length ? '<p>' + count(step.evidence.length, 'capture') + ' saved locally</p>' : ''}
+        ${step?.captureNote ? '<p>' + esc(step.captureNote) + '</p>' : ''}
         ${step ? '<a class="link" href="' + folder + 'run.json#/steps/' + (step.id - 1) + '">Run record</a>' : ''}</details>`
     })}</section>`
 }

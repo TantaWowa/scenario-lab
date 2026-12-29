@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
-import { copyFile, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
+import { copyFile, link, mkdir, mkdtemp, readFile, readdir, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { studio } from '../studio.mjs'
 import { festivalDriver } from '../examples/festival.mjs'
 
-import { planJourney } from '../index.mjs'
+import { deviceCaptures, journeyReport, planJourney } from '../index.mjs'
 
 async function project(t, createDriver, plan) {
   const root = await mkdtemp(join(await realpath(tmpdir()), 'studio-'))
@@ -179,4 +179,84 @@ test('Studio runs exactly the previewed project plan and refuses stale selection
   assert.equal((await send('run', { ...draft, previewId, options: { scenario: 'premiere' } })).status, 400)
   const { id } = await (await send('run', { ...draft, previewId })).json()
   assert.deepEqual(JSON.parse(await readFile(join(folder, id, 'plan.json'))), await second.json())
+})
+
+test('requested captures finish beside the receipt without delaying the next action', { timeout: 5000 }, async t => {
+  const next = Promise.withResolvers()
+  const { folder, draft, send, get } = await project(t, (_, { folder }) => {
+    const media = deviceCaptures(folder)
+    const device = {
+      async screenshot(file, moment) {
+        if (moment === 'shelf') throw Error('private driver error')
+        await next.promise
+        await writeFile(file, 'private frame')
+      },
+      startRecording() {
+        return {
+          startMs: performance.now() - 6000,
+          async stop() {
+            const file = join(folder, 'source.mp4')
+            await writeFile(file, 'private clip')
+            return file
+          }
+        }
+      }
+    }
+    return {
+      perform({ captures }, actor, id, { step }) {
+        if (captures.includes('shelf')) next.resolve()
+        if (captures.length) media.screenshot(device, step, captures[0], captures[0])
+        if (captures.includes('player')) media.record(device, step, 'view')
+      },
+      release(event, id, { step }) { media.stop(step) },
+      close: media.finish
+    }
+  })
+  const result = await send('run', draft)
+  assert.equal(result.status, 201)
+  const { id, run } = await result.json()
+  const saved = JSON.parse(await readFile(join(folder, id, 'run.json')))
+  assert.deepEqual(saved, run)
+  const [first, second] = run.steps.filter(step => step.captures.length)
+  assert.deepEqual(first.evidence.map(e => e.file).sort(), ['player.png', 'view.mp4'])
+  assert.equal(await readFile(join(folder, id, 'player.png'), 'utf8'), 'private frame')
+  assert.equal(await readFile(join(folder, id, 'view.mp4'), 'utf8'), 'private clip')
+  assert.equal(second.captureError, true)
+  assert.equal(second.captureNote, 'Screenshot unavailable')
+  assert.equal(second.error, undefined)
+  assert.doesNotMatch(JSON.stringify(saved), /private driver error/)
+  assert.deepEqual(await readdir(folder), [id])
+  assert.equal((await get('/reports/' + id + '/player.png')).status, 404)
+  const plan = JSON.parse(await readFile(join(folder, id, 'plan.json')))
+  assert.deepEqual(journeyReport(plan, saved).tables.evidence.rows, [])
+})
+
+test('Studio keeps shared files once and drops unsafe or missing references', async t => {
+  const { folder, draft, send } = await project(t, async (_, { folder }) => {
+    await mkdir(join(folder, 'video'))
+    await writeFile(join(folder, 'video/shared.mp4'), 'clip')
+    await writeFile(join(folder, '../outside.png'), 'outside')
+    await link(join(folder, '../outside.png'), join(folder, 'alias.png'))
+    await writeFile(join(folder, 'unused.png'), 'private')
+    await symlink('unused.png', join(folder, 'linked.png'))
+    return {
+      perform() {
+        return { evidence: [
+          { file: 'video/shared.mp4', start: 0, end: 5 }, { file: 'linked.png' }, { file: 'alias.png' },
+          { file: '../outside.png' }, { file: 'missing.png' }, { file: 'run.json' }
+        ] }
+      }
+    }
+  })
+  const result = await send('run', draft)
+  assert.equal(result.status, 201)
+  const { id, run } = await result.json()
+  assert.equal(await readFile(join(folder, 'outside.png'), 'utf8'), 'outside')
+  assert.deepEqual((await readdir(join(folder, id))).sort(), ['plan.json', 'run.json', 'video'])
+  assert.equal(await readFile(join(folder, id, 'video/shared.mp4'), 'utf8'), 'clip')
+  for (const step of run.steps) {
+    assert.deepEqual(step.evidence, [{ file: 'video/shared.mp4', start: 0, end: 5 }])
+    assert.equal(step.captureError, true)
+    assert.equal(step.captureNote, 'Capture unavailable')
+  }
 })
