@@ -1,6 +1,7 @@
 export { calendar, drive, visitRoutes } from './lib/time.mjs'
 export { samples } from './lib/media.mjs'
 export { videoFrames } from './lib/video.mjs'
+export { deviceCaptures } from './lib/recording.mjs'
 export { edge, browserSessions, localOrigin } from './lib/web.mjs'
 export { template, generatePeople, projects, registerProject, descriptions } from './lib/templates.mjs'
 export { study, scenarioFor } from './lib/study.mjs'
