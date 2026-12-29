@@ -165,18 +165,48 @@ to planned visits. Each rule selects the first match unless `every` is true.
 Capture work runs independently of the next input. If media is unavailable,
 record that fact and leave the plan alone.
 
-The optional `videoFrames` encoder needs `ffmpeg` with H.264 support.
-Use `finishVideo(recording)` to stop a recording after at least five
-seconds of wall time. Supply `startMs` from `performance.now()` and a
-`stop()` method. Keep the promise with the report's pending media work.
-The next action can start while the clip is still recording. Discard any
-capture that could include credentials or another person's session.
+### Device capture
 
-For continuous recordings, reference the same file from each recorded visit.
-Provide `start`, `end` and `marks` with each reference. Each mark carries
-the offset in seconds in `time`, the simulated timestamp in `at` and the
-`action`. The player builds a clickable table of contents from these marks.
-Use only shareable files and safe identifiers. Never export credentials.
+Create one `deviceCaptures(folder, guard)` per run. Keep the same device
+object for each session. Supply a unique filename stem per capture and a
+mutable visit record. The SDK attaches files to `visit.evidence` and records
+unavailable media with `captureError` and a safe `captureNote`.
+
+```js
+import { deviceCaptures } from '@tantawowa/scenario-lab'
+
+const media = deviceCaptures(folder, device => {
+  const owner = device.owner
+  return () => owner !== device.owner ? 'Device changed users' : undefined
+})
+
+for (const visit of visits) {
+  const name = 'visit-' + visit.visitId
+  if (visit.video) media.record(device, visit, name, { continuous: visit.video === 'recording' })
+  media.mark(device, visit, visit.action, visit.at)
+  await act(visit)
+  if (visit.photo) media.screenshot(device, visit, name, 'after')
+  media.stop(visit)
+}
+await media.finish()
+```
+
+The device supplies `screenshot(path, moment)` for PNG files and
+`startRecording()` for video. Return a recording with a monotonic
+`startMs` from `performance.now()` and `stop()` that hands over a temporary,
+silent MP4. The optional `videoFrames` encoder uses FFmpeg and supplies
+the encoded `durationMs`. Continuous recordings without a duration use
+`ffprobe`. Protect sensitive screens in the device hook. The guard runs
+at capture start and returns a function that can withhold the file by
+returning a safe reason at capture end. It receives the screenshot result
+for stills. Never include credentials or private paths.
+
+`stop(visit)` schedules a short clip to finish after at least five seconds
+of wall time. Continuous recording stays active until `finish()` after the
+last action. Each `mark` uses the device recording clock and carries the
+action and simulated date into the clickable table of contents. To use an
+earlier measured attempt time, pass it as the fifth argument in milliseconds.
+Clip windows can overlap without moving the chapter links.
 
 ## Respond to an app state
 
