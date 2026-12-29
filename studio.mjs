@@ -1,3 +1,4 @@
+export { launchWorker } from './lib/worker.mjs'
 import { createServer } from 'node:http'
 import { exportReplay, sendAsset } from './lib/people-export.mjs'
 import { peoplePage, captureMedia } from './lib/people-replay.mjs'
@@ -100,10 +101,10 @@ async function body(req) {
   return JSON.parse(Buffer.concat(data).toString('utf8'))
 }
 
-export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, createDriver, replayDriver, runs, reportDefinition } = {}) {
+export function studio({ folder = resolve('reports'), adapter, definitions, capabilities, plan, createDriver, replayDriver, runs, reportDefinition } = {}) {
   folder = resolve(folder)
   const journey = definitions !== undefined || (capabilities !== undefined && !runs) || createDriver
-    ? journeyStudio({ folder, definitions, capabilities, createDriver })
+    ? journeyStudio({ folder, definitions, capabilities, plan, createDriver })
     : null
   if (replayDriver && !capabilities) throw Error('Reopening requires trusted project capabilities.')
   const reports = journey || runs ? reportStudio(runs, reportDefinition, { folder, capabilities, replayDriver }) : null
@@ -170,6 +171,10 @@ export function studio({ folder = resolve('reports'), adapter, definitions, capa
           const data = await body(req)
           const submit = () => journey.post(action[1], data)
           const result = await (action[1] === 'run' ? operate(submit) : submit())
+          if (action[1] === 'preview') {
+            res.setHeader('X-Scenario-Preview', result.previewId)
+            return send(200, result.plan)
+          }
           if (action[1] === 'run') reports.add(join(folder, result.id))
           return send(action[1] === 'run' ? 201 : 200, result)
         }

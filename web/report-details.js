@@ -143,7 +143,7 @@ function visitDetail(row) {
     attempt.retry ? 'Retried' : '', attempt.error))}<small>${esc(attempt.evidence)}</small></p>`)
   const relevant = Object.fromEntries(Object.entries(snapshot.report.tables.visits.fields)
     .filter(([name]) => !name.includes('.') || name in row))
-  return `<h4>Visit ${esc(row.visitId)}</h4><small>${esc(row.planEvidence)}</small>
+  return `<h4>Visit ${esc(row.visitId)}</h4><small>${esc(row.parentVisitId ? 'Follow-up to ' + row.parentVisitId : row.planEvidence)}</small>
     ${row.issues.map(reason => `<p class="failed">${esc(reason)}</p>`).join('')}
     ${checks.join('')}${readings.join('')}${history.join('')}${facts(row, relevant)}`
 }

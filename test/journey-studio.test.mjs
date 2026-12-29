@@ -8,14 +8,16 @@ import test from 'node:test'
 import { studio } from '../studio.mjs'
 import { festivalDriver } from '../examples/festival.mjs'
 
-async function project(t, createDriver) {
+import { planJourney } from '../index.mjs'
+
+async function project(t, createDriver, plan) {
   const root = await mkdtemp(join(await realpath(tmpdir()), 'studio-'))
   const definitions = join(root, 'definitions.json')
   const capabilities = join(root, 'capabilities.json')
   const folder = join(root, 'runs')
   await copyFile(new URL('../examples/definitions.json', import.meta.url), definitions)
   await copyFile(new URL('../examples/capabilities.json', import.meta.url), capabilities)
-  const server = studio({ definitions, capabilities, folder, createDriver })
+  const server = studio({ definitions, capabilities, folder, createDriver, plan })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
@@ -162,4 +164,19 @@ test('custom projects can preview without a driver and run serially with a trust
     release.resolve()
   }
   assert.ok((await (await run).json()).run.coverage.attempted)
+})
+
+test('Studio runs exactly the previewed project plan and refuses stale selections', async t => {
+  let n = 0
+  const { draft, folder, send } = await project(t, festivalDriver, (...args) => ({
+    ...planJourney(...args), name: 'Draft ' + ++n
+  }))
+  const first = await send('preview', draft)
+  const second = await send('preview', draft)
+  const previewId = second.headers.get('X-Scenario-Preview')
+  assert.ok(previewId)
+  assert.equal((await send('run', { ...draft, previewId: first.headers.get('X-Scenario-Preview') })).status, 400)
+  assert.equal((await send('run', { ...draft, previewId, options: { scenario: 'premiere' } })).status, 400)
+  const { id } = await (await send('run', { ...draft, previewId })).json()
+  assert.deepEqual(JSON.parse(await readFile(join(folder, id, 'plan.json'))), await second.json())
 })

@@ -1,9 +1,11 @@
 'use strict'
 let definitions, capabilities, revision, driver, saved, options
-let persona, scenario, campaign, plan, receipt
+let persona, scenario, campaign, plan, previewId, receipt
 let tab = 'calendar', day = 1, sequence = 0
 const post = (operation, params = options) =>
-  request('/api/journey/' + operation, { revision, definitions, options: params })
+  request('/api/journey/' + operation, {
+    revision, definitions, options: params, previewId: operation === 'run' ? previewId : undefined
+  }, operation === 'preview')
 const rows = (items, show) => items.map(show).join('')
 const button = (label, cmd, arg = '', style = 'outline') =>
   `<button class="${style}" data-command="${cmd}" data-arg="${esc(arg)}">${label}</button>`
@@ -62,7 +64,8 @@ async function preview() {
   try {
     const result = await post('preview')
     if (ticket !== sequence) return
-    plan = result
+    plan = result.plan
+    previewId = result.previewId
     day = Math.min(day, plan.days)
     const participants = keys(plan.actors).length
     $('stats').innerHTML = rows([[participants, participants === 1 ? 'User' : 'Users'],

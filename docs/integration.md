@@ -20,6 +20,18 @@ For a complete example before writing a driver, follow the [quick start](https:/
 
 For deferred screenshots, connect the [local replay driver](locations.md#connect-studio) to the same project and session store. A report on its own has no device access.
 
+## One project entry point
+
+Keep the development dependency, scenario data and drivers in the project’s tooling. A useful layout is `tools/scenarios/` with a local entry point, editable definitions and the driver. Use `tools/scenarios/manual/` for project-specific debugging, such as handing a real screen to an operator at a breakpoint. Keep native helpers in debug, simulator or instrumentation targets. Product builds need no Lab dependency.
+
+Use `studio({ definitions, capabilities, createDriver })` from `@tantawowa/scenario-lab/studio`. For a custom calendar add a synchronous `plan(definitions, capabilities, options)` that returns the same structure as `planJourney`. Planning runs without devices. Studio holds the latest preview in memory. A client can pass the preview response’s `X-Scenario-Preview` header back as `previewId` when running. Studio rejects a stale choice. It opens a fresh driver for each run and calls its optional `close()` even on errors.
+
+A headless tool can pass the same plan and driver to `runJourney`. Return facts and media from `perform`. An optional `react(event, result, actor, context)` can return later visits with their own IDs, devices, routes and times. Their parent is recorded in the run. The original plan stays unchanged. Use `failureEvidence(event, stepId, error, context)` for a local screenshot on an action error. Project code decides whether to stop via an abort signal and how to interpret observations.
+
+For a local timeline, `journeyActivity(plan, run, { labels, people })` joins planned visits with steps. Use distinct run folders for independent calendars. Put media beside the report. Pass the snapshot to `liveReport`, or use `livePublisher(folder, snapshot, { intervalMs, onError })` during a long run. Its snapshot callback receives `{ running }`. Await `stop()` in a finally block before publishing the last snapshot with `publish({ running: false })`. Keep custom comparisons and reports in project tools.
+
+For a separate worker process, import `launchWorker` from the Studio entry point. Pass the prepared plan and `{ directory, signal, progress, pause, spawn }`. The project spawns its command with the supplied private plan and stop paths. The worker prints `Report <folder>`, `Manual <json>` and `Released`. It watches the stop file and its `.resume` and `.transfers` siblings. Studio cleans these files up on exit.
+
 ## Install and link
 
 Use Node.js 22.15 or later. For a released version, replace `VERSION` in `npm install --save-dev --save-exact @tantawowa/scenario-lab@VERSION` with an exact version. Commit both `package.json` and `package-lock.json`. Run `npm ci` in CI. To upgrade, change the version with the same command and review both files. To roll back, restore both files from the earlier commit and run `npm ci`.
