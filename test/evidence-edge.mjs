@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
-import { edge, renderEvidence } from '../index.mjs'
+import { edge, journeyActivity, renderEvidence } from '../index.mjs'
+import { peoplePage } from '../lib/people-replay.mjs'
 
 const { chromium } = createRequire(resolve(process.env.PLAYWRIGHT_ROOT ?? '.', 'package.json'))('playwright')
 const browser = await edge(chromium)
@@ -146,9 +147,27 @@ try {
   await selected(2)
   assert.ok(await page.isHidden('#capture'))
   assert.ok(await page.isHidden('#playAll'))
+
+  const events = ['first', 'second'].map((actor, i) => ({
+    actor, visitId: String(i + 1), device: 'web', action: 'open', at: new Date(Date.UTC(2027, 0, i + 1)).toISOString()
+  }))
+  const recording = journeyActivity({ name: 'Chapters', events }, {
+    steps: events.map(({ visitId, action, at }, time) => ({
+      visitId, attempted: true, evidence: [{ file: 'screen.mp4', marks: [{ time, action, at }] }]
+    }))
+  })
+  await page.goto('about:blank')
+  await page.setContent(peoplePage({ ...recording, media: { 'screen.mp4': movie } }))
+  for (const index of [1, 0]) {
+    await page.locator('[data-chapter]').nth(index).click()
+    assert.equal(await page.getAttribute('#rows .active', 'data-actor'), events[index].actor)
+    assert.equal(await page.getAttribute('#aside .picked', 'data-visit'), events[index].visitId)
+    assert.equal(await page.textContent('#stamp span'), `Day ${index + 1} of 2`)
+    await page.locator(`[data-chapter="${index}"][aria-current=true]`).waitFor()
+  }
   assert.deepEqual(issues, [])
   console.log(
-    'Edge passed · hybrid counts, filters, failure and sparse captures, first and last clips, whole recording'
+    'Edge passed · hybrid counts, filters, failure and sparse captures, first and last clips, whole recording, chapters'
   )
 } finally {
   await browser.close()

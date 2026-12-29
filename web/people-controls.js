@@ -145,7 +145,7 @@ function showRecordings(){
       }).join('')}</div></section></div>`
   const video=details.querySelector('video')
   const list=details.querySelector('.chapters')
-  let current
+  let activeChapter
   list.onclick=event=>{
    const button=event.target.closest('[data-chapter]')
    if(!button)return
@@ -159,10 +159,10 @@ function showRecordings(){
   video.ontimeupdate=()=>{
     const i=entries.findLastIndex(m=>m.time<=video.currentTime)
     const button=list.children[i]
-    if(!button||button===current)return
-    current?.removeAttribute('aria-current')
+    if(!button||button===activeChapter)return
+    activeChapter?.removeAttribute('aria-current')
     button.setAttribute('aria-current','true')
-    current=button
+    activeChapter=button
     if(!list.matches(':hover')&&!video.paused)list.scrollTop=button.offsetTop-list.clientHeight/3
   }
   details.ontoggle=()=>{if(!details.open)video.pause()}
