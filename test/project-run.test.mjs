@@ -86,3 +86,36 @@ test('the studio worker sees the saved plan, operator transfer, resume and stop,
   await assert.rejects(launchWorker({}, { directory, spawn() { throw Error('Unavailable') } }), /Unavailable/)
   assert.deepEqual(await readdir(directory), [])
 })
+
+test('the optional handoff helper uses the existing Studio messages and returns the final history', async t => {
+  const directory = await temporary(t)
+  const messages = []
+  const details = { visitId: 'day/1', actor: 'jo', device: 'phone', name: 'Phone',
+    at: '2027-01-01T08:00:00Z', until: Date.now() + 5000 }
+  const manual = { phase: 'after', operator: 'human' }
+  const changes = [{ operator: 'agent' }, { operator: 'human' }]
+  const child = `
+    import assert from 'node:assert/strict'
+    import { readFileSync } from 'node:fs'
+    import { holdManualVisit } from '@tantawowa/scenario-lab'
+    const [file, stop] = process.argv.slice(1)
+    const { manual, details, changes } = JSON.parse(readFileSync(file))
+    await holdManualVisit(manual, { ...details, token: 'private' }, { stop })
+    assert.equal(manual.outcome, 'resumed')
+    assert.deepEqual(manual.transfers, changes)
+  `
+  await launchWorker({ manual, details, changes }, {
+    directory,
+    spawn: (file, stop) => spawn(process.execPath, ['--input-type=module', '-e', child, file, stop]),
+    pause(message, resume, transfer) {
+      messages.push(message)
+      if (message) {
+        transfer(changes.slice(0, 1))
+        transfer(changes)
+        resume()
+      }
+    }
+  })
+  assert.deepEqual(messages, [{ ...details, ...manual }, undefined])
+  assert.deepEqual(await readdir(directory), [])
+})

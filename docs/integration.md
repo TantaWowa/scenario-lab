@@ -30,7 +30,43 @@ A headless tool can pass the same plan and driver to `runJourney`. Return facts 
 
 For a local timeline, `journeyActivity(plan, run, { labels, people })` joins planned visits with steps. Use distinct run folders for independent calendars. Put media beside the report. Pass the snapshot to `liveReport`, or use `livePublisher(folder, snapshot, { intervalMs, onError })` during a long run. Its snapshot callback receives `{ running }`. Await `stop()` in a finally block before publishing the last snapshot with `publish({ running: false })`. Keep custom comparisons and reports in project tools.
 
-For a separate worker process, import `launchWorker` from the Studio entry point. Pass the prepared plan and `{ directory, signal, progress, pause, spawn }`. The project spawns its command with the supplied private plan and stop paths. The worker prints `Report <folder>`, `Manual <json>` and `Released`. It watches the stop file and its `.resume` and `.transfers` siblings. Studio cleans these files up on exit.
+For a separate worker process, import `launchWorker` from the Studio entry point. Pass the prepared plan and `{ directory, signal, progress, pause, spawn }`. The project spawns its command with the supplied private plan and stop paths. The worker prints `Report <folder>`, `Manual <json>` and `Released`. It watches the stop file and its `.resume` and `.transfers` siblings. Studio cleans these files up on exit. The optional [manual control helpers](#manual-control-helpers) handle visit selection and the worker side of this protocol.
+
+## Manual control helpers
+
+Use either helper independently with your existing script or a Journey. During planning, call `selectManualVisit` only when the operator requests a breakpoint.
+
+```js
+import { selectManualVisit } from '@tantawowa/scenario-lab'
+
+if (settings.manual) {
+  const visit = selectManualVisit(plan.events, settings.manual, controls)
+  const { phase, operator } = settings.manual
+  visit.manual = { phase, operator }
+}
+```
+
+The helper returns the original visit without editing the schedule. It rejects missing or duplicate IDs and mismatched actors, devices or timestamps. Pass `visitId` and `action` on each event, or `id` and `kind` on custom steps. Studio’s `manual.id` matches a nonempty string or a safe integer by its string form. The device and action must appear in `controls.manualDevices` and `controls.manualActions`. Choose `after`, or `before` for an action in `manualBefore`, and an `agent` or `human` operator. Apply project rules such as route eligibility before marking the visit.
+
+In the worker, use the private `stop` path from `launchWorker` and the device cutoff in epoch milliseconds. Keep the live device details separate from the report.
+
+```js
+import { holdManualVisit } from '@tantawowa/scenario-lab'
+
+const { visitId, actor, at, device, manual } = visit
+try {
+  await holdManualVisit(manual, { visitId, actor, at, device, name, until }, { stop, signal })
+  if (manual.outcome !== 'resumed') controller.abort()
+} finally {
+  await releaseDevice()
+}
+```
+
+The helper updates and returns `manual` with wall times `startedAt` and `endedAt`, an `outcome` and any `transfers`. The initial operator stays intact. Stop or signal cancellation wins over resume. A resume written before the cutoff counts even if read later. Otherwise the hold expires. The outcomes are `stopped`, `resumed` and `expired`. A worker hook or invalid transfer can interrupt the hold. The helper records `interrupted`, reports release once and rethrows the error.
+
+The default worker prints `Manual <json>` and `Released`. To supply your own transport, pass `announce(details)` in the options. It receives no argument on release. Only send the live details Studio needs, including an optional private lease path when required. Keep credentials out of both arguments and save only the report. Your worker owns the device, commands, session checks and cleanup.
+
+For commands during the pause, pass an optional `onPoll(read)` hook. Call the synchronous `read()` before and after asynchronous work to check the current `operator`, `transfers` array and `outcome`. Reject pending commands if control has ended or the operator or transfer count changed. Keep the hook short and observe the signal during device operations.
 
 ## Install and link
 
