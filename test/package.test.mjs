@@ -44,7 +44,10 @@ test('a packed consumer can import, run, edit, link and restore its pinned copy'
   await writeFile(join(cwd, 'consumer.mjs'), `
     import assert from 'node:assert/strict'
     import { projects, drive, reopenCapture, sessionActions, liveReport, videoFrames, deviceCaptures, minimumVideoMs } from '@tantawowa/scenario-lab'
+    import { holdManualVisit, selectManualVisit } from '@tantawowa/scenario-lab'
     import { studio } from '@tantawowa/scenario-lab/studio'
+    assert.equal(typeof selectManualVisit, 'function')
+    assert.equal(typeof holdManualVisit, 'function')
     assert.equal(typeof drive, 'function')
     assert.equal(typeof reopenCapture, 'function')
     assert.equal(typeof studio, 'function')
